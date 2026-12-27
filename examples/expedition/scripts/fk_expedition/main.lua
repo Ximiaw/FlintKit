@@ -30,6 +30,8 @@ return function(app, G)
     app:add("network", { id = "fk_explorer", fields = {
         { name = "town", type = "string" }, { name = "growth", type = "string" },
         { name = "ruins", type = "string" }, { name = "hint", type = "string" },
+        { name = "run", type = "string" }, { name = "quest", type = "string" },
+        { name = "away", type = "bool" }, { name = "equipped", type = "bool" },
         { name = "power", type = "byte" }, { name = "request", type = "uint" },
     } })
     local function refresh(p, hint)
@@ -37,9 +39,18 @@ return function(app, G)
         set(net, "town", town.status(p))
         set(net, "growth", growth.status(p))
         set(net, "ruins", ruins.status(p))
+        set(net, "run", p.fk_ruins.state)
+        set(net, "quest", p.fk_quest:state())
+        set(net, "away", p.fk_origin ~= nil)
+        set(net, "equipped", p.fk_gear:equipped("weapon") ~= nil)
         set(net, "power", p.fk_power)
         set(net, "request", p.fk_shop:next_request())
-        if hint then set(net, "hint", hint) end
+        if hint then
+            p.fk_hint_until = G.GetTime() + 4
+            set(net, "hint", hint)
+        elseif not (p.fk_record and p.fk_record.blocked) and G.GetTime() >= (p.fk_hint_until or 0) then
+            set(net, "hint", "")
+        end
     end
 
     app:add("persistence", {

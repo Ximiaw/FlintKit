@@ -4,14 +4,22 @@ return function()
     local ui = { labels = {}, widgets = {} }
     local function widget()
         local w = {
-            inst = {}, image = { SetSize = function(self, n) self.width = n end }, SetTint = noop, SetClickable = noop,
+            inst = {}, image = { SetSize = function(self, n) self.width = n end, SetPosition = noop },
+            SetTint = noop, SetClickable = noop, SetRegionSize = noop,
             SetTextSize = noop, SetColour = noop, SetTextColour = noop, SetTextDisabledColour = noop,
         }
         ui.widgets[#ui.widgets + 1] = w
         function w:AddChild(child) child.parent = self return child end
         function w:SetPosition(x, y) self.x, self.y = x, y end
         function w:SetSize(width) self.width = width end
-        function w:SetText(label) self.text = label ui.labels[label] = self end
+        function w:SetText(label)
+            if self.text and ui.labels[self.text] == self then ui.labels[self.text] = nil end
+            self.text = label
+            ui.labels[label] = self
+        end
+        function w:SetHoverText(label) ui.labels[label] = self end
+        function w:ForceImageSize(width, height) self.image:SetSize(width, height) end
+        w.SetScale = noop
         function w:SetString(text) self.text = text end
         function w:Show() self.hidden = false end
         function w:Hide() self.hidden = true end
@@ -27,6 +35,22 @@ return function()
         return w
     end
     ui.require = function(path)
+        if path == "widgets/redux/templates" then
+            return {
+                StandardButton = function(fn, label, size)
+                    local btn = widget()
+                    btn:SetOnClick(fn)
+                    btn:SetText(label)
+                    btn.image:SetSize(size[1], size[2])
+                    return btn
+                end,
+                CurlyWindow = function()
+                    local window = widget()
+                    window.title = widget()
+                    return window
+                end,
+            }
+        end
         if path:match("^widgets/") then return widget end
         return require(path)
     end

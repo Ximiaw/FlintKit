@@ -22,7 +22,8 @@ local function fixture(master)
     local G = {
         STRINGS = {}, BODYTEXTFONT = "font", TheWorld = world, WORLD_TILES = { FK_STARDUST = 275 },
         CreateEntity = mock.new, GetTime = function() return state.now end,
-        net_byte = mock.netvar(0), net_uint = mock.netvar(1), net_string = mock.netvar(""),
+        net_byte = mock.netvar(0), net_uint = mock.netvar(1), net_bool = mock.netvar(false),
+        net_string = mock.netvar(""),
         TheSim = { FindEntities = function() return {} end },
     }
     local env = {
@@ -139,29 +140,72 @@ test("expedition: remote client renders 13 commands without acquiring server con
     assert(not p.fk_shop and not p.fk_ruins and not p.fk_record and not p.fk_gear)
     assert(not p.fk_explorer:set("power", 10) and not s.spawn("fk_ruin_guard").components.health)
     s.build(s.ui.controls(p))
-    local header = s.ui.labels["星火远征   −"]
-    assert(header.parent.x - header.image.width / 2 >= 170)
-    local count, seen = 0, {}
-    for label, button in pairs(s.ui.labels) do
-        if not label:find("星火远征") then
-            s.sent = nil
-            button.click()
-            assert(s.sent and not seen[s.sent])
-            seen[s.sent], count = true, count + 1
+    local buttons = s.ui.labels
+    local book = buttons["星火远征"]
+    local draw = book.parent.draw
+    assert(book.parent.x + book.x - book.image.width / 2 >= 170)
+    buttons["买星砂 · 5 币"].click()
+    assert(not s.sent)
+    local function receive(key, value)
+        p.fk_explorer.vars[key]:set(value)
+        draw()
+    end
+    local function click(label, expected)
+        s.sent = nil
+        assert(buttons[label], label).click()
+        assert(s.sent == expected, label)
+    end
+    receive("quest", "open")
+    local function visible_line(text)
+        for _, w in ipairs(s.ui.widgets) do
+            if w.text == text and not w.parent.hidden then return true end
         end
     end
-    assert(count == 13 and seen.travel and seen.strike and seen.promote)
+    receive("hint", "进度加载失败，已保留原始存档")
+    book.click()
+    assert(visible_line("进度加载失败，已保留原始存档"))
+    receive("hint", "")
+    click("接取委托", "accept")
+    click("领取奖励", nil)
+    receive("quest", "ready")
+    click("领取奖励", "claim")
+    click("买星砂 · 5 币", "buy")
+    click("卖星砂 · 2 币", "sell")
+    receive("hint", "已经出售")
+    assert(visible_line("已经出售"))
+    click("整备", nil)
+    assert(not visible_line("已经出售"))
+    click("接取委托", nil)
+    click("穿戴", "equip")
+    click("强化", nil)
+    receive("equipped", true)
+    click("卸下", "equip")
+    click("强化", "upgrade")
+    click("镶嵌", "socket")
+    click("修炼", "train")
+    click("转职", "promote")
+    click("遗迹", nil)
+    click("前往星林", "travel")
+    receive("away", true)
+    click("返回原地", "travel")
+    click("进入遗迹", "enter")
+    receive("run", "paused")
+    click("继续挑战", "enter")
+    click("攻击守卫", nil)
+    receive("run", "active")
+    click("返回原地", nil)
+    click("攻击守卫", "strike")
+    click("放弃挑战", "leave")
     p.tags.playerghost = true
-    header.parent.draw()
+    draw()
     local ghost_hint
     for _, widget in ipairs(s.ui.widgets) do
         if widget.text == "复活后可继续远征" then ghost_hint = widget end
     end
-    assert(ghost_hint and s.ui.labels["穿脱"].disabled)
-    s.sent = nil
-    s.ui.labels["穿脱"].click()
-    assert(not s.sent)
+    assert(ghost_hint and buttons["攻击守卫"].disabled)
+    click("攻击守卫", nil)
     p.tags.playerghost = nil
-    header.parent.draw()
-    assert(ghost_hint.text == "" and not s.ui.labels["穿脱"].disabled)
+    draw()
+    assert(ghost_hint.text ~= "复活后可继续远征")
+    click("攻击守卫", "strike")
 end)
