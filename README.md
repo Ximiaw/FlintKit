@@ -6,7 +6,7 @@
 
 **FlintKit 是一个给《饥荒联机版》（DST）模组作者用的 Lua 框架。** 用链式调用或配置表定义角色、物品和配方。框架会先检查配置和重名，再按模块优先级注册，并将实体的公共初始化与主模拟端逻辑分开。
 
-[接入已有模组](#接入已有模组) · [运行彩石工坊](#运行彩石工坊) · [模块指南](#模块指南) · [架构与扩展](docs/architecture.md)
+[接入已有模组](#接入已有模组) · [运行彩石工坊](#运行彩石工坊) · [试玩遗迹回响](#试玩遗迹回响) · [模块指南](#模块指南) · [架构与扩展](docs/architecture.md)
 
 ## 接入已有模组
 
@@ -56,6 +56,14 @@ app:finish()
 
 想知道物品如何进入游戏？对照看 [modmain.lua](examples/workshop/modmain.lua) 里的 `app:prefab_file(...)` 和[预制件文件](examples/workshop/scripts/prefabs/mdst_workshop_items.lua)里的 `export(...)`。前者收集定义，后者在游戏加载预制件时交给引擎。
 
+## 试玩遗迹回响
+
+[遗迹回响](docs/relics.md) 是一个独立的玩法模组。到洞穴档案馆击碎长蜈的宝石体节，让同色宝石接成三连。回到地表，建造回响祭坛，用七种宝石切换天气、昼夜、月相和植被规则，用燧石解除。
+
+运行 `make relics`，把 `dist/fk_relics/` 复制到游戏的 `mods/` 下。**建议新建带洞穴的测试世界**，启用「FlintKit | 遗迹回响」。Boss 会取代原版档案馆蜈蚣，火山和冰裂可能破坏基地。两项功能可分别关闭。
+
+[安装与祭品表](docs/relics.md) · [Boss 机制](docs/relic-boss.md) · [三种天气](docs/relic-weather.md) · [四种生态规则](docs/relic-ecology.md) · [模组入口](examples/relics/modmain.lua)
+
 ## 模块指南
 
 | 想做什么 | 从哪里开始 |
@@ -67,6 +75,7 @@ app:finish()
 | 修改已有实体、组件、界面和状态图 | [游戏回调](docs/modules.md#游戏回调) |
 | 在客户端、服务端与世界分片之间传递消息 | [跨端消息](docs/modules.md#跨端消息) |
 | 定义食材标签和烹饪锅配方 | [食材与料理](docs/modules.md#食材与料理) |
+| 实现分节战斗、可存档的互斥世界规则或建筑预览 | [可选玩法模块](docs/architecture.md#可选玩法模块) |
 | 编写自己的模块，指定注册优先级 | [实现自定义模块](docs/architecture.md#实现自定义模块) |
 
 ## 本地验证

@@ -1,9 +1,11 @@
 -- Run from the repository root. Never look for a system-wide copy of mdst.
 local root = os.getenv("MDST_EXAMPLE") or "."
 package.path = root .. "/scripts/?.lua;./?.lua"
+if root == "." then package.path = package.path .. ";./examples/relics/scripts/?.lua" end
 local test = require("tests.test")
 local suites = #arg > 0 and arg or {
     "application", "modules", "prefabs", "character", "recipes", "example", "docs", "chain", "regimes",
+    "relic_boss", "relic_weather", "relic_ecology", "relics",
 }
 for _, name in ipairs(suites) do
     local before = test.count

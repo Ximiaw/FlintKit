@@ -126,3 +126,19 @@ app:finish()
 | `ctx:assets(list)`、`ctx:minimap(path)` | 在注册阶段追加资源、注册小地图图集。用到小地图时先预检 AddMinimapAtlas |
 
 [mdst.check](../scripts/mdst/check.lua) 提供 `id(value, label)`、`string(value, label)`、`number(value, label, min, max)`、`type(value, expected, label)` 和 `list(value, label)`。通过时返回原值，失败时抛出带字段名的错误。数值边界可选且包含端点。数组必须从 1 连续编号。ID 由小写 ASCII 字母、数字和下划线组成，首位不能为数字。
+
+## 可选玩法模块
+
+[遗迹回响入口](../examples/relics/modmain.lua) 展示了如何按配置加载模块。仅复制框架文件不会启用这些玩法。
+
+| 模块 | 接入方式与数据边界 |
+| --- | --- |
+| [mdst.chain](../scripts/mdst/chain.lua) | `Chain.new(random)` 或 `Chain.load(snapshot, random)` 创建分节模型。可注入接受正整数上限的随机函数。模型只持有顺序、宝石和生命，场景对象由调用方持有 |
+| [mdst.regimes](../scripts/mdst/regimes.lua) | 每个应用调用一次 `adapter()`，以优先级 24 注册到 `app:use`。用 `app:add("regimes", rule)` 声明规则。注册后从适配器的 `definitions` 取得按 ID 索引的定义 |
+| [mdst.placers](../scripts/mdst/placers.lua) | 以优先级 42 注册，声明 `name`、`bank`、`build`、`animation` 四个字符串。需要时加载 `prefabutil`。预览与普通预制件共用名称检查和导出文件，配方的 `config.placer` 引用该名称 |
+
+分节模型的 `layout()` 按次序返回露出体节的边号与槽位，`attacks()` 返回本轮攻击索引。`kill(index)` 接受从 1 开始的可见索引，补位、连消并返回 `removed`、`phase_changed` 和 `won`。调用者在伤害事件中更新对应 `parts[i].hp`，用 `save()` 获取独立快照。该模型目前使用长蜈的固定节数、血量和阶段表。
+
+世界规则的 `id` 必填，可选回调为 `enter(world, state, resuming)`、`tick(world, state, players)` 和 `leave(world, state)`。[世界组件文件](../examples/relics/scripts/components/fk_regimes.lua)返回可调用的 `controller` 类表。主模拟端添加组件后调用 `Configure(definitions, players)`，第二个参数为返回玩家列表的函数。每个世界只挂一个控制器，保留 `world.fk_regime` 和 `world.fk_regime_state` 两个字段。
+
+`CanSet(id)` 判断能否切换。`Set(id)` 先退出旧规则再进入新规则，`Set(nil)` 解除。成功后发送 `fk_regime_changed` 事件，携带 `id` 和 `resuming`。重复、未知和重入请求返回 false。读档推迟到 `OnPostInit` 恢复，此后每秒更新一次。只把可序列化数据放入 `state`，实体和定时任务留在世界上，由退出回调清理。回调抛错会向上传播，已发生的游戏效果不会自动回滚。

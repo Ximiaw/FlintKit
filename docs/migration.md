@@ -33,6 +33,12 @@ app:finish()
 | 旧配置依赖 `false` 被忽略或 0 被替换 | 显式布尔值保留。零值是否合法取决于字段，例如伤害倍率允许 0，攻击间隔必须大于 0 |
 | 料理省略了 `recipe.weight` | 现在注册时自动补 1，不修改原表。旧版可显式填 1，避免 DST 768999 的 `scripts/cooking.lua` 在 `CalculateRecipe` 中对空值执行运算 |
 
+## 接入遗迹回响
+
+现有应用无需改动。`mdst.chain`、`mdst.regimes`、`mdst.placers` 均为[可选模块](architecture.md#可选玩法模块)。框架本身不注册 Boss 或改动世界。要运行整套玩法，使用 `make relics` 的独立模组包，保留其 `scripts/components/` 和 `scripts/prefabs/` 入口。
+
+旧存档开启 Boss 会移除已生成的档案馆蜈蚣和空壳。停用地表规则前，先让所有玩家回到陆地，向祭坛献燧石，等冰裂结束后保存。直接停用模组会跳过退出回调，可能留下冰面、时钟或降水状态。参见[安装与验证](relics.md)。
+
 ## 排查错误
 
 例如 `mdst prepare recipes[3]` 指第 3 条声明在配方预检中失败。该编号按整个应用的声明顺序计算。先定位声明，再检查末尾的字段名和游戏 API 名。

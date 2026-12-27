@@ -37,7 +37,7 @@ test("custom adapter example installs a replicable component", function()
 end)
 
 test("all reference Lua snippets compile", function()
-    for _, topic in ipairs({ "character", "prefabs", "recipes", "modules", "migration" }) do
+    for _, topic in ipairs({ "character", "prefabs", "recipes", "modules", "migration", "relic-boss" }) do
         snippets("docs/" .. topic .. ".md")
     end
 end)
