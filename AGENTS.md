@@ -23,3 +23,8 @@
 - 可用 `lua5.1 tests/run.lua application modules` 快速检查对应套件。提交前在根目录运行 `make check` 和 `make check LUA=lua5.4 LUAC=luac5.4`，并执行 `git diff --check`。工具缺失或未运行真实游戏时，在交付说明中标明验证边界。
 - 新接口同步更新中文文档和示例，行为变化写到 [迁移说明](docs/migration.md)。README 的入门示例及架构文档的扩展示例由测试直接执行。
 - 使用聚焦的 Git 提交。远程推送仅通过 Git 完成，保持历史可追溯。分发框架和示例时保留 MIT 许可。
+
+## 冒险示例
+
+- `scripts/mdst/adventure.lua` 按需安装七个运行时模块。`worldgen` 在独立的 `modworldgenmain.lua` 应用注册。客户端只读取网络字段，服务端从玩家状态推导目标、花费和奖励。
+- `make expedition` 构建星火远征。可用 `lua5.1 tests/run.lua ui worldgen expedition` 快速验证入口。修改业务时同步运行对应套件。离线专服自检参照 [演示指南](docs/expedition.md)，测试脚本仅放在隔离副本中，勿打入发布包。

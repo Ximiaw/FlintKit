@@ -41,3 +41,10 @@ jobs:
           name: fk_training
           path: dist/fk_training/
           if-no-files-found: error
+      - name: Upload Expedition mod
+        if: matrix.lua == '5.1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: fk_expedition
+          path: dist/fk_expedition/
+          if-no-files-found: error

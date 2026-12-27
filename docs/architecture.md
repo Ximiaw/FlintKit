@@ -159,3 +159,17 @@ app:finish()
 用 `app:add("模块名", config)` 声明，最后统一 `app:finish()`。声明先于钩子和预制件注册，具体实例在实体初始化阶段挂载。运行时读取角色、时间和世界，避免在文件加载时捕获旧世界。网络字段两端创建，其他控制器只挂主模拟端。存档、网络和游戏效果各自独立，由模组显式选择需要持久化和同步的数据。
 
 [共鸣训练场](training.md)用一个 HUD 按钮、两种主动技能和一根可保存的晶柱串联整个流程。
+
+## 冒险模块与地图生成
+
+在 `modmain.lua` 中用 `local kit = require("mdst.adventure")(app)` 安装七个运行时模块。第二个参数可选，例如 `{ "quest", "economy" }`。安装器先检查整个列表，遇到未知或重复模块时不修改应用。和 `mdst.foundations` 一样，每个应用有独立的适配器。两个安装器都不自动注册具体玩法。
+
+| 优先级 | 模块 | 运行时入口 |
+| --- | --- | --- |
+| 27 | [装备](equipment.md)、[职业](profession.md)、[任务](quest.md)、[经济](economy.md)、[AI](ai.md) | 对相应适配器调用 `:attach(inst, id)`。由主模拟端持有控制器 |
+| 28 | [副本](dungeon.md) | `kit.dungeon:attach(player, id)` 管理临时实体和关卡进度 |
+| 29 | [界面](ui.md) | `kit.ui:find(controls, id)` 取得本地 HUD 实例。控件由游戏回调创建 |
+
+[世界生成](worldgen.md) 使用 `modworldgenmain.lua` 和单独的应用。按优先级 27 安装 `mdst.worldgen`，先解析地皮再提交房间和区域。具体游戏通过地图拓扑查找生成结果，无需共享生成时的对象。
+
+[星火远征](expedition.md) 展示跨模块协作。副本只发送通关事件，任务监听事件，城镇负责奖励，成长逻辑消费材料并更新战力。示例入口统一挂接玩家存档、同步展示字段和校验 RPC。模块之间不依赖示例的字段名。

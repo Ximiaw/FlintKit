@@ -3,8 +3,9 @@ LUAC ?= luac5.1
 EXAMPLE := dist/mdst_workshop
 RELICS := dist/fk_relics
 TRAINING := dist/fk_training
+EXPEDITION := dist/fk_expedition
 
-.PHONY: check syntax test lint example relics training smoke
+.PHONY: check syntax test lint example relics training expedition smoke
 
 check: syntax lint test smoke
 
@@ -35,7 +36,14 @@ training:
 	cp -R scripts/mdst scripts/mdst.lua $(TRAINING)/scripts/
 	cp LICENSE $(TRAINING)/
 
-smoke: example relics training
+expedition:
+	mkdir -p $(EXPEDITION)
+	cp -R examples/expedition/. $(EXPEDITION)/
+	cp -R scripts/mdst scripts/mdst.lua $(EXPEDITION)/scripts/
+	cp LICENSE $(EXPEDITION)/
+
+smoke: example relics training expedition
 	MDST_EXAMPLE=$(EXAMPLE) $(LUA) tests/run.lua example
 	MDST_EXAMPLE=$(RELICS) $(LUA) tests/run.lua relics
 	MDST_EXAMPLE=$(TRAINING) $(LUA) tests/run.lua training
+	MDST_EXAMPLE=$(EXPEDITION) $(LUA) tests/run.lua worldgen expedition

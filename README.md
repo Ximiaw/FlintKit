@@ -6,7 +6,7 @@
 
 **FlintKit 是一个给《饥荒联机版》（DST）模组作者用的 Lua 框架。** 用链式调用或配置表定义角色、物品和配方。框架会先检查配置和重名，再按模块优先级注册，并将实体的公共初始化与主模拟端逻辑分开。
 
-[接入已有模组](#接入已有模组) · [共鸣训练场](docs/training.md) · [彩石工坊](#运行彩石工坊) · [遗迹回响](#试玩遗迹回响) · [模块指南](#模块指南) · [架构与扩展](docs/architecture.md)
+[接入已有模组](#接入已有模组) · [星火远征](docs/expedition.md) · [共鸣训练场](docs/training.md) · [彩石工坊](#运行彩石工坊) · [遗迹回响](#试玩遗迹回响) · [模块指南](#模块指南) · [架构与扩展](docs/architecture.md)
 
 ## 接入已有模组
 
@@ -45,6 +45,23 @@ app:finish()
 这里有两次 `finish()`。第一次结束配方的链式配置，返回应用。最后的 `app:finish()` 才会检查并注册全部声明。多个功能文件可以[共用同一个应用](docs/architecture.md#从声明到生成)，在入口统一提交。
 
 如果配方已经整理成表，可以直接用 `app:add("recipes", config)`。[配方指南](docs/recipes.md)展示了表写法、角色限制和拆解回收。
+
+## 星火远征 · 八个冒险模块
+
+运行 `make expedition`，将 `dist/fk_expedition/` 装到专服和客户端，在**新建的默认地表测试世界**启用「FlintKit | 星火远征」。点击左上角面板接取委托，用星砂培养套装，转职后前往星林，挑战两室守卫。使用自定义地皮的存档应保留模组。
+
+| 模块 | 可以直接在示例里试什么 |
+| --- | --- |
+| [装备 Equipment](docs/equipment.md) | 穿脱晨星套装、触发词条与套装加成、强化和镶嵌 |
+| [职业 Profession](docs/profession.md) | 修炼升级、按等级解锁技能和转职 |
+| [任务 Quest](docs/quest.md) | 接委托、监听通关事件、领取一次奖励、重新接取 |
+| [经济 Economy](docs/economy.md) | 买卖星砂、查看个人库存、定时补货 |
+| [界面 UI](docs/ui.md) | 展开与收起面板、观察战力条、发起操作 |
+| [地图 WorldGen](docs/worldgen.md) | 到新生成的星林查看独立地皮、房间和资源 |
+| [行为 AI](docs/ai.md) | 观察守卫选敌和防御状态，比较两种状态下的伤害 |
+| [副本 Dungeon](docs/dungeon.md) | 限时推进两个房间、退出、读档续战、结算 |
+
+[试玩步骤和验收数字](docs/expedition.md) · [模块安装与执行顺序](docs/architecture.md#冒险模块与地图生成) · [示例源码](examples/expedition/) · [专服自检](tests/dst/expedition.lua)
 
 ## 从共鸣训练场看六个基础模块
 
@@ -100,6 +117,7 @@ app:finish()
 ```sh
 lua5.1 tests/run.lua                    # 全部离线测试
 lua5.1 tests/run.lua character prefabs  # 只测角色与预制件
+lua5.1 tests/run.lua expedition         # 运行远征联动测试
 make check                             # 语法、静态分析、测试和示例打包
 make check LUA=lua5.4 LUAC=luac5.4      # 额外兼容性检查
 ```
