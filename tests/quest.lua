@@ -160,8 +160,13 @@ test("expedition market and quest survive reload without replaying a clear or a 
     local app = mdst.new(G)
     local kit = { quest = Quest.adapter(), economy = require("mdst.economy").adapter() }
     app:use("quest", kit.quest, 27):use("economy", kit.economy, 27)
+    local store = require("mdst.foundations")(app, { "persistence" }).persistence
+    app:add("persistence", { id = "town" })
     local town = require("fk_expedition.town")(app, kit, G)
     app:finish()
+    local function reload(p, data)
+        store:load_group({ shop = p.fk_shop, quest = p.fk_quest }, { "shop", "quest" }, data)
+    end
     local xp = 0
     local function spawn()
         local p = player()
@@ -178,7 +183,7 @@ test("expedition market and quest survive reload without replaying a clear or a 
     assert(not town.claim(p) and town.accept(p) and not town.claim(p))
     p:PushEvent("fk_cleared")
     local reloaded = spawn()
-    town.load(reloaded, town.save(p))
+    reload(reloaded, town.save(p))
     assert(town.status(reloaded) == town.status(p) and not town.buy(reloaded, 3))
     local gain = reloaded.fk_xp
     reloaded.fk_xp = nil
@@ -186,6 +191,6 @@ test("expedition market and quest survive reload without replaying a clear or a 
     reloaded.fk_xp = gain
     assert(town.claim(reloaded) and not town.claim(reloaded))
     assert(reloaded.fk_shop:balance() == 72 and xp == 30)
-    town.load(p, town.save(reloaded))
+    reload(p, town.save(reloaded))
     assert(not town.claim(p) and xp == 30 and town.accept(p))
 end)

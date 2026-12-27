@@ -105,6 +105,49 @@ test("training: host validates RPC, spends resources, stacks, persists, phases a
     assert(p.fk_readout:get("wins") == 1)
 end)
 
+test("training: corrupt skills preserve player state and network values until a valid migration", function()
+    local s = fixture(true)
+    local p = s.player
+    assert(p.fk_buffs:apply("charge"))
+    local charge, changes = p.fk_readout.vars.charge, {}
+    local set = charge.set
+    charge.set = function(v, n)
+        changes[#changes + 1] = n
+        set(v, n)
+    end
+    local bad = p.fk_slot:save()
+    bad.data.buffs.charge.stacks, bad.data.wins = 3, 9
+    bad.data.skills.resonate = { remaining = -5 }
+    assert(not p.fk_slot:load(bad) and p.fk_slot:save() == bad)
+    assert(p.fk_buffs:stacks("charge") == 1 and p.fk_readout:get("charge") == 1 and p.fk_readout:get("wins") == 0)
+    s.rpc(p)
+    assert(not s.prism)
+    local old = { version = 1, data = { buffs = { charge = { stacks = 2 } }, skills = {} } }
+    assert(p.fk_slot:load(old) and not p.fk_slot.blocked and not old.data.wins)
+    assert(#changes == 1 and changes[1] == 2)
+    assert(p.fk_readout:get("charge") == 2 and p.fk_readout:get("wins") == 0)
+    local invalid = p.fk_slot:save()
+    invalid.data.wins, invalid.data.buffs = 65536, {}
+    assert(not p.fk_slot:load(invalid) and p.fk_buffs:stacks("charge") == 2)
+    invalid.data.wins = 6
+    assert(p.fk_slot:load(invalid) and p.fk_readout:get("charge") == 0 and p.fk_readout:get("wins") == 6)
+end)
+
+test("training: prism rejects damaged boss or oversized shield without changing combat or display", function()
+    local s = fixture(true)
+    local t = s.spawn("fk_training_prism")
+    local bad, good = t.fk_slot:save(), t.fk_slot:save()
+    bad.data.defense.shield, bad.data.boss.phase = 3, 10
+    assert(not t.fk_slot:load(bad) and t.fk_slot:save() == bad)
+    assert(t.fk_meter:get("shield") == 40 and t.fk_defense:shield() == 40 and t.fk_boss.phase == 1)
+    s.rpc(s.player)
+    assert(s.player.components.hunger.current == 30)
+    bad.data.defense.shield, bad.data.boss.phase = 256, 2
+    assert(not t.fk_slot:load(bad) and t.fk_boss.phase == 1)
+    good.data.defense.shield, good.data.boss.phase = 3, 2
+    assert(t.fk_slot:load(good) and t.fk_meter:get("shield") == 3 and t.fk_meter:get("phase") == 2)
+end)
+
 test("training: remote HUD dispatches only the action, without server controllers", function()
     local s = fixture(false)
     local p = s.player

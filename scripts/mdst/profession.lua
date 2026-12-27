@@ -162,17 +162,20 @@ function Career:save()
     return { role = self.role, level = self.level, xp = self.xp }
 end
 
-function Career:load(data)
+function Career:prepare_load(data)
     if not writable(self) then return false, "inactive" end
     check.type(data, "table", "profession save")
     local role = assert(self.schema.roles[data.role], "unknown saved role")
     local level = integer(data.level, "level", role.minimum, #self.schema.xp + 1)
     local xp = integer(data.xp, "xp", 0, (self.schema.xp[level] or 1) - 1)
     local old = self:progress()
-    self.role, self.level, self.xp = data.role, level, xp
-    notify(self, "load", old)
-    return true
+    return {
+        set = { role = data.role, level = level, xp = xp },
+        notify = function() notify(self, "load", old) end,
+    }
 end
+
+Career.load = require("mdst.persistence_group").load
 
 function Career:detach()
     if self.closed then return end

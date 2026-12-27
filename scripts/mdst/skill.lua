@@ -154,7 +154,7 @@ function Controller:save()
     return data
 end
 
-function Controller:load(data)
+function Controller:prepare_load(data)
     if not writable(self) or next(self.busy) then return false end
     check.type(data, "table", "skill save")
     local deadlines, enabled, now = {}, {}, self.now()
@@ -167,9 +167,10 @@ function Controller:load(data)
             if entry.enabled ~= nil then enabled[id] = check.type(entry.enabled, "boolean", "enabled") end
         end
     end
-    self.deadlines, self.enabled = deadlines, enabled
-    return true
+    return { set = { deadlines = deadlines, enabled = enabled } }
 end
+
+Controller.load = require("mdst.persistence_group").load
 
 function Controller:detach()
     if self.detached then return end

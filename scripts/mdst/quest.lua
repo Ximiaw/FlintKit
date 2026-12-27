@@ -165,7 +165,7 @@ function Journal:save()
     return { active = self.active, completed = self.rounds, counts = counts }
 end
 
-function Journal:load(data)
+function Journal:prepare_load(data)
     if self.closed or self.busy or not self.ctx:need("TheWorld").ismastersim then return false end
     check.type(data, "table", "quest save")
     check.type(data.active, "boolean", "active")
@@ -179,9 +179,10 @@ function Journal:load(data)
         assert(data.active and goal and valid_number(n, 0) and n <= goal.count, "invalid objective progress")
         counts[id] = n
     end
-    self.counts, self.active, self.rounds = counts, data.active, rounds
-    return true
+    return { set = { counts = counts, active = data.active, rounds = rounds } }
 end
+
+Journal.load = require("mdst.persistence_group").load
 
 function Journal:detach()
     if self.closed then return false end

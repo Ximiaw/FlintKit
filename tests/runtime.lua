@@ -346,3 +346,62 @@ test("beacon ledger persists count and rebuilds two modifiers in either API styl
         assert(not events:emit("fk_beacon_trade") and not station:HasTag("fk_beacon_trusted"))
     end
 end)
+
+test("inventory: ordered reward ledger retries from the missing item after reload without double paying", function()
+    local app, api, owner, bag, _, _, env = merchant()
+    app:add("inventory", { id = "trade", costs = { twigs = 1 } }):finish()
+    local book = api:ledger(owner, { "gold", "flint" })
+    local items = { "gold", "flint", "flint" }
+    assert(book:status(1) == "unknown" and book:enqueue(1, items))
+    items[1] = "rocks"
+    assert(not book:enqueue(1, items) and not book:enqueue(3, items))
+    test.raises("reward", function() book:enqueue(2, { "rocks" }) end)
+    local give = bag.GiveItem
+    function bag:GiveItem(item)
+        assert(not book:retry() and not book:enqueue(2, { "gold" }))
+        if item.prefab == "flint" then error("delivery failed") end
+        return give(self, item)
+    end
+    local ok, reason, err = book:retry()
+    assert(not ok and reason == "error" and tostring(err):find("delivery failed"))
+    assert(bag.goods.gold == 1 and book:pending_count() == 2 and book:status(1) == "pending")
+    local saved = book:save()
+    local copy = api:ledger(owner, { "gold", "flint" })
+    assert(copy:load(saved))
+    assert(copy:enqueue(2, { "gold" }))
+    saved.pending[1].items[2] = "rocks"
+    test.raises("reward", function() copy:load(saved) end)
+    bag.GiveItem = give
+    bag.free = 1
+    ok, reason = copy:retry()
+    assert(not ok and reason == "full" and copy:pending_count() == 2)
+    bag.free = 3
+    assert(copy:retry() and copy:retry() and bag.goods.gold == 2 and bag.goods.flint == 2)
+    assert(copy:status(1) == "paid" and copy:status(2) == "paid" and not copy:enqueue(1, items))
+    assert(#copy:save().pending == 0 and copy:pending_count() == 0)
+    env.TheWorld.ismastersim = false
+    assert(not api:ledger(owner, { "gold" }) and not copy:enqueue(3, { "gold" }) and not copy:retry())
+end)
+
+test("inventory: reward ledger bounds synchronous work, rejects damaged cursors and stale reload", function()
+    local app, api, owner, bag = merchant()
+    app:add("inventory", { id = "trade", costs = { twigs = 1 } }):finish()
+    local book = api:ledger(owner, { "gold" })
+    for _, state in ipairs({
+        { last = 2, pending = { { id = 1, items = { "gold" }, index = 1 } } },
+        { last = 1, pending = { { id = 1, items = { "gold" }, index = 2 } } },
+        { last = 0, pending = { { id = 0, items = {}, index = 1 } } },
+    }) do
+        test.raises("reward", function() book:load(state) end)
+        assert(book:pending_count() == 0 and book:status(1) == "unknown")
+    end
+    local rewards = {}
+    for i = 1, 256 do rewards[i] = "gold" end
+    bag.free = 300
+    assert(book:enqueue(1, rewards) and book:enqueue(2, { "gold" }))
+    local stale = book:save()
+    local ok, reason = book:retry()
+    assert(not ok and reason == "limit" and bag.goods.gold == 256)
+    assert(book:status(1) == "paid" and book:status(2) == "pending" and book:pending_count() == 1)
+    assert(not book:load(stale) and book:retry() and bag.goods.gold == 257)
+end)

@@ -93,6 +93,33 @@ app:add("inventory", {
 - 按 ID 顺序逐件交付，交付失败会反向移除临时物品、尝试还原已合并的堆数。再次核对材料后才逐项扣款。`on_success` 抛错时已成交，勿直接重试。
 - 游戏会在拾取和消耗过程中同步调用其他模组。若其他回调同时更改堆数、转移物品、打断多项扣款，框架无法保证完全回滚，也无法恢复堆叠引起的保鲜度等变化。珍贵的带状态物品、特殊拾取效果和自定义容器需要单独设计交易逻辑。
 
+### 分批发奖与补领
+
+在主模拟端为每名角色的每种奖励来源保留一份账本。先注册至少一条背包声明，再调用 `kit.inventory:ledger(player, allowed)`，`allowed` 是可发物品 ID 数组。角色初始化时创建一次。以下示例使用单独的胜场计数，两个相同物品占两个独立位置。
+
+```lua
+local book = assert(kit.inventory:ledger(player, { "goldnugget", "flint" }))
+player.garden.rewards = book
+
+-- 由服务端通关事件调用，序号取该玩家此玩法的累计胜场。
+local function award(wins)
+    local accepted, why = book:enqueue(wins, { "goldnugget", "flint", "flint" })
+    if not accepted then return false, why end
+    return book:retry()
+end
+```
+
+| 操作 | 约定 |
+| --- | --- |
+| `:enqueue(id, items)` | 从 1 开始连续递增，只登记，不发物品。重放或跳号返回 `false, "sequence"`。每批 1 至 256 件，只接受白名单中的预制件 |
+| `:status(id)`、`:pending_count()` | 返回 `unknown`、`pending` 或 `paid`，以及全账本尚未发放的物品总件数 |
+| `:retry()` | 按顺序逐件调用背包事务。全部成功返回 true。背包满或拒收时停在当前件，返回 false 和原因。异常返回 `false, "error", 原异常`。每次最多发 256 件，仍有余项返回 `false, "limit"`。交付期间拒绝重入 |
+| `:save()`、`:load(data)` | 保存最高已登记序号及未完成批次和进度。只向新账本恢复，已使用返回 `false, "already_started"`。支持[组合读档](persistence.md#组合读档) |
+
+胜场和账本应在同一槽保存、校验。重试只调用 `retry`，不再登记胜场或重放整队奖励。角色级序号跨队长、重连与迁移连续，不能拿队长的局部 `run.serial` 代替。见[结算](../examples/vigil/scripts/fk_vigil/battle.lua)与[存档和补领](../examples/vigil/scripts/fk_vigil/players.lua)。
+
+每件确认交付后才推进进度。若其他模组先产生无法回滚的副作用再抛错，或进程在交付和存档之间崩溃，账本无法保证外部副作用只发生一次。
+
 ## Event · 分组管理监听与任务
 
 ```lua

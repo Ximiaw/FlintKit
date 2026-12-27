@@ -130,9 +130,27 @@ test("expedition: nested save damage locks actions and preserves the original re
     local s = fixture(true)
     local p = s.player()
     local record = p.fk_record:save()
+    record.data.town.shop.coins = 3
     record.data.growth.career.level = -1
     assert(not p.fk_record:load(record) and p.fk_record:save() == record)
+    assert(p.fk_shop:balance() == 60)
     assert(not s.act(p, "buy") and p.fk_explorer:get("hint"):find("保留"))
+end)
+
+test("expedition: invalid final room leaves town, growth, origin and HUD unchanged until recovery", function()
+    local s = fixture(true)
+    local p, q = s.player(), s.player()
+    for action in ("accept buy equip train travel enter"):gmatch("%S+") do assert(s.act(p, action)) end
+    local bad, good = p.fk_record:save(), p.fk_record:save()
+    local town, growth = q.fk_explorer:get("town"), q.fk_explorer:get("growth")
+    bad.data.ruins.index = 13
+    assert(not q.fk_record:load(bad) and q.fk_record:save() == bad)
+    assert(q.fk_shop:balance() == 60 and q.fk_quest:state() == "open" and not q.fk_origin)
+    assert(q.fk_power == 0 and not q.fk_gear:equipped("weapon") and q.fk_career:progress().xp == 0)
+    assert(q.fk_explorer:get("town") == town and q.fk_explorer:get("growth") == growth)
+    assert(q.fk_ruins.state == "idle" and q.fk_record:load(good) and not q.fk_record.blocked)
+    assert(q.fk_shop:balance() == 55 and q.fk_quest:state() == "active" and q.fk_origin)
+    assert(q.fk_power == 6 and q.fk_career:progress().xp == 5 and q.fk_ruins.state == "paused")
 end)
 
 test("expedition: remote client renders 13 commands without acquiring server controllers", function()

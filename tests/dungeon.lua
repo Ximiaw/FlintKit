@@ -270,3 +270,87 @@ test("expedition: two players have isolated guardians, AI ward, cooldown, resume
     end
     assert(other.removed and other.task.cancelled and not next(other.events))
 end)
+
+test("dungeon: every room error releases once, preserves cause and invalidates the previous session", function()
+    for _, name in ipairs({ "enter", "tick", "accept", "exit" }) do
+        local c, calls, exits, broken = definition(), 0, 0, true
+        local function fault(key)
+            if broken and name == key then error("original " .. key) end
+        end
+        local room, original = c.rooms[1], c.rooms[1].enter
+        room.enter = function(p, run)
+            original(p, run)
+            p.session, p.actor = run.session, run.runtime.actor
+            fault("enter")
+        end
+        room.tick = function() fault("tick") end
+        room.accept = function() fault("accept") return true end
+        room.exit = function()
+            exits = exits + 1
+            fault("exit")
+            if broken then error("secondary exit") end
+        end
+        c.on_fail = function(p, run, why)
+            calls = calls + 1
+            assert(why == "error" and p.actor.removed and not run.session and not run.ticket)
+            assert(not run:enter())
+            p.notified = true
+            error("secondary callback")
+        end
+        local kit, owner = fixture(c)
+        local run = kit:attach(owner, "crypt")
+        test.raises("original " .. name, function()
+            assert(run:enter())
+            owner.task.step()
+            run:trigger("opened")
+        end)
+        assert(owner.notified and calls == 1 and exits == 1 and owner.actor.removed and not run.busy)
+        assert(run.state == "failed" and run.reason == "error" and not run:leave())
+        local stale, old = owner.task, owner.session
+        broken = false
+        assert(old and run:enter() and run.session ~= old and run:is_current(run.session))
+        if stale then stale.step() end
+        assert(not run:is_current(old) and run:trigger("opened") and run:is_current(owner.session))
+        assert(run:trigger("gate") and not run:is_current(owner.session) and not run.session)
+        assert(calls == 1 and exits == 2)
+    end
+end)
+
+test("dungeon: broken cancellation and entity cleanup cannot strand another entity or the owner", function()
+    local c, failures = definition(), 0
+    c.on_fail = function() failures = failures + 1 end
+    local kit, owner = fixture(c)
+    local run = kit:attach(owner, "crypt")
+    assert(run:enter())
+    local good, bad, stale = run.runtime.actor, run:track(entity()), owner.task
+    function bad:Remove() self.attempts = (self.attempts or 0) + 1 error("broken entity") end
+    function stale:Cancel() self.cancelled = true error("broken timer") end
+    test.raises("broken timer", function() run:leave() end)
+    assert(good.removed and bad.attempts == 1 and failures == 1 and not run.ticket and not run.closing)
+    assert(not next(run.runtime) and not next(run.entities) and run:enter())
+    stale.step()
+    assert(run.state == "active")
+    run:detach()
+    run:detach()
+    assert(failures == 2 and not next(owner.events))
+end)
+
+test("dungeon: removal while exiting cancels advancement, reward errors never turn wins into failures", function()
+    for _, remove in ipairs({ true, false }) do
+        local c, failures, paid = definition(), 0, 0
+        c.rooms[2] = nil
+        if remove then c.rooms[1].exit = function(p) p:Remove() end end
+        c.on_fail = function() failures = failures + 1 end
+        c.reward = function() paid = paid + 1 error("reward unavailable") end
+        local kit, owner = fixture(c)
+        local run = kit:attach(owner, "crypt")
+        assert(run:enter())
+        local function clear() return run:trigger("opened", run.runtime.actor) end
+        if remove then
+            assert(not clear() and failures == 1 and paid == 0 and run.closed)
+        else
+            test.raises("reward unavailable", clear)
+            assert(not clear() and failures == 0 and paid == 1 and run.wins == 1 and run.state == "won")
+        end
+    end
+end)

@@ -133,3 +133,133 @@ test("persistence: protected load preserves unreadable records and allows recove
     test.raises("damaged gear", function() slots:attach(p, "legacy"):load(bad) end)
     test.raises("protect_load", function() setup({ id = "bad", protect_load = 1 }) end)
 end)
+
+test("persistence: a rejected controller leaves all fields, tasks and callbacks untouched", function()
+    local mock = require("tests.entity")
+    local app = mdst.new({ TheWorld = { ismastersim = true }, GetTime = function() return 1 end })
+    local base = install(app, { "persistence", "buff", "combat", "boss" })
+    local adventure = require("mdst.adventure")(app, { "economy", "quest" })
+    local gameplay = require("mdst.gameplay")(app, { "attribute" })
+    local keys = { "shop", "power", "buffs", "defense", "boss", "quest" }
+    local store, seen, warnings = base.persistence, {}, {}
+    local inst, owner = mock.new(), { wins = 0 }
+    inst:AddComponent("health")
+    local function observe()
+        seen[#seen + 1] = { owner.shop:balance(), owner.buffs:stacks("ward"), owner.defense:shield(),
+            owner.quest:completed(), owner.wins, owner.power:get(), owner.boss.elapsed }
+    end
+    app:add("economy", { id = "shop", goods = { { id = "amber", buy = 1 } } })
+    app:add("quest", { id = "test", objectives = { { id = "light" } } })
+    app:add("buff", { id = "ward", max_stacks = 4, duration = 10, on_change = observe })
+    app:add("combat", { id = "hit", damage = 10 })
+    app:add("boss", {
+        id = "queen", auto_target = true, skills = { hit = mock.noop },
+        phases = { { at = 1, interval = 3, skills = { "hit" } } },
+    })
+    app:add("attribute", { id = "power", base = 2, on_change = observe })
+    app:add("persistence", {
+        id = "profile", protect_load = true,
+        load = function(_, data)
+            local ok, warning = store:load_group(owner, keys, data, { "wins" })
+            assert(ok and not warning)
+        end,
+        on_error = function(_, why) warnings[#warnings + 1] = why end,
+    })
+    app:finish()
+    local tasks = {}
+    local function task(_, _, fn)
+        local t = { fn = fn, Cancel = function(self) self.removed = true end }
+        tasks[#tasks + 1] = t
+        return t
+    end
+    inst.DoTaskInTime, inst.DoPeriodicTask = task, task
+    owner.shop, owner.quest = adventure.economy:attach(inst, "shop"), adventure.quest:attach(inst, "test")
+    owner.buffs, owner.defense = base.buff:attach(inst), base.combat:attach(inst)
+    owner.power, owner.boss = gameplay.attribute:attach(inst, "power"), base.boss:attach(inst, "queen")
+    assert(owner.buffs:apply("ward") and #tasks == 2)
+    seen = {}
+    local slot = store:attach(inst, "profile")
+    local previous = slot.data
+    local data = { wins = 5 }
+    for _, key in ipairs(keys) do data[key] = owner[key]:save() end
+    data.shop.coins, data.buffs.ward.stacks, data.defense.shield = 8, 3, 12
+    data.power.base, data.boss.elapsed, data.quest = 4, 9, {}
+    local record = { version = 1, data = data }
+    assert(not slot:load(record) and slot:save() == record and slot.data == previous)
+    assert(slot.blocked and warnings[1]:find("quest", 1, true) and #seen == 0)
+    assert(owner.shop:balance() == 0 and owner.wins == 0 and owner.power:get() == 2)
+    assert(owner.buffs:stacks("ward") == 1 and owner.defense:shield() == 0 and owner.boss.elapsed == 0)
+    assert(#tasks == 2 and not tasks[1].removed and not tasks[2].removed)
+    data.quest = { completed = 1, active = false, counts = {} }
+    assert(slot:load(record) and not slot.blocked and #seen == 3)
+    for _, values in ipairs(seen) do assert(table.concat(values, ",") == "8,3,12,1,5,4,9") end
+    assert(#tasks == 4 and tasks[1].removed and tasks[2].removed)
+    tasks[2].fn()
+    assert(owner.buffs:stacks("ward") == 3 and #tasks == 4)
+end)
+
+test("persistence: group preflight checks authority, keys, aliases, plan shape and rejections", function()
+    local store, world = setup({ id = "saved" })
+    local called = 0
+    local function plan()
+        called = called + 1
+        return { set = { active = false }, clear = { "transient" } }
+    end
+    local a, b = { active = true, transient = 1, prepare_load = plan }, {}
+    local state, record = { a = a, b = b, alias = a }, { a = {}, b = {}, alias = {}, wins = false }
+    local function reject(reason, names, fields)
+        test.raises(reason, function() store:load_group(state, names, record, fields) end)
+        assert(a.active and a.transient == 1 and state.wins == nil)
+    end
+    world.ismastersim = false
+    reject("master", { "a" })
+    assert(called == 0)
+    world.ismastersim = true
+    reject("prepare_load", { "a", "b" })
+    reject("duplicate", { "a", "a" })
+    reject("duplicate", { "a", "alias" })
+    reject("duplicate", { "a" }, { "a" })
+    reject("missing", { "a" }, { "other" })
+    b.prepare_load = function(_, d) d.forgotten = 1 return false, "busy" end
+    reject("busy", { "a", "b" })
+    assert(not record.b.forgotten)
+    b.prepare_load = function() return { set = { value = 1 }, clear = { "value" } } end
+    reject("clear", { "a", "b" })
+    b.prepare_load = function() return { set = {}, notify = false } end
+    reject("notify", { "a", "b" })
+    b.prepare_load = function() store:load_group(state, { "a" }, record) end
+    reject("recursive", { "a", "b" })
+    assert(store:load_group(state, { "a" }, record, { "wins" }))
+    assert(a.active == false and a.transient == nil and state.wins == false)
+end)
+
+test("persistence: preparing a plan is side-effect free and grouped values do not alias input", function()
+    local store = setup({ id = "saved" })
+    local mt = { __newindex = function() error("unexpected field setter") end }
+    local owner = setmetatable({}, mt)
+    local counter = setmetatable({ prepare_load = function(_, data) return { set = { count = data } } end }, mt)
+    rawset(owner, "counter", counter)
+    local record = { counter = { n = 1 }, labels = { name = "ok" } }
+    assert(store:load_group(owner, { "counter" }, record, { "labels" }))
+    assert(getmetatable(owner) == mt and getmetatable(counter) == mt)
+    counter.count.n, owner.labels.name = 2, "changed"
+    assert(record.counter.n == 1 and record.labels.name == "ok")
+end)
+
+test("persistence: post-commit notification errors do not interrupt peer notifications or undo valid data", function()
+    local store = setup({ id = "saved" })
+    local notified = 0
+    local function plan(_, data)
+        return {
+            set = { n = data.n },
+            notify = function()
+                notified = notified + 1
+                if data.n == 1 then error("observer failed") end
+            end,
+        }
+    end
+    local owner = { a = { prepare_load = plan }, b = { prepare_load = plan } }
+    local ok, warning = store:load_group(owner, { "a", "b" }, { a = { n = 1 }, b = { n = 2 } })
+    assert(ok and warning:find("observer failed", 1, true) and notified == 2)
+    assert(owner.a.n == 1 and owner.b.n == 2)
+end)

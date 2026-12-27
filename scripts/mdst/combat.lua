@@ -52,15 +52,15 @@ function Defense:save()
     return { armor = self.armor, resistances = copy_resistances(self.resistances), shield = self.points }
 end
 
-function Defense:load(data)
+function Defense:prepare_load(data)
     writable(self)
     check.type(data, "table", "defense")
     local armor = check.number(data.armor, "armor", 0, 1)
     local points = check.number(data.shield, "shield", 0)
-    self.resistances = copy_resistances(data.resistances)
-    self.armor, self.points = armor, points
-    return true
+    return { set = { armor = armor, points = points, resistances = copy_resistances(data.resistances) } }
 end
+
+Defense.load = require("mdst.persistence_group").load
 
 function Defense:detach()
     if self.closed then return end
