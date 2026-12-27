@@ -1,3 +1,4 @@
+local kit = require("tests.kit")
 local test = require("tests.test")
 local root = os.getenv("MDST_EXAMPLE") or "examples/training"
 local function run(path, env)
@@ -10,9 +11,9 @@ local mock = require("tests.entity")
 local noop, entity, netvar = mock.noop, mock.new, mock.netvar
 
 local function fixture(master)
-    local state = { now = 0 }
+    local state = { now = 0, ui = require("tests.widgets")() }
     local G = {
-        STRINGS = {}, CreateEntity = entity, GetTime = function() return state.now end,
+        STRINGS = {}, BODYTEXTFONT = "font", CreateEntity = entity, GetTime = function() return state.now end,
         net_bool = netvar(false), net_byte = netvar(0), net_ushortint = netvar(0),
         TheWorld = { ismastersim = master, Map = {
             IsAboveGroundAtPoint = function() return true end, IsPassableAtPoint = function() return true end,
@@ -22,7 +23,7 @@ local function fixture(master)
     }
     local env = {
         GetModConfigData = require("tests.style"),
-        GLOBAL = G, modname = "fk_training", require = require,
+        GLOBAL = G, modname = "fk_training", require = state.ui.require,
         Prefab = function(id, fn) return { name = id, fn = fn } end,
         AddPlayerPostInit = function(fn) state.attach = fn end,
         AddClassPostConstruct = function(_, fn) state.panel = fn end,
@@ -110,27 +111,18 @@ test("training: remote HUD dispatches only the action, without server controller
     local t = s.spawn("fk_training_prism")
     assert(not p.fk_slot and not p.fk_skills and not t.fk_boss and not t.components.health)
     assert(not p.fk_readout:set("charge", 3) and t.fk_meter:get("hp") == 0)
-    local button, label = "widgets/textbutton", "widgets/text"
-    local oldbutton, oldtext = package.loaded[button], package.loaded[label]
-    local function widget()
-        return {
-            SetTextSize = noop, SetPosition = noop, SetClickable = noop, SetText = noop,
-            SetString = function(_, line) s.line = line end,
-            SetOnClick = function(_, fn) s.click = fn end,
-            inst = { DoPeriodicTask = function(_, _, fn) s.draw = fn end },
-        }
+    s.panel(s.ui.controls(p))
+    s.ui.labels["共鸣训练场"].click()
+    s.ui.labels["召唤 / 共鸣"].click()
+    local found = false
+    for _, widget in ipairs(s.ui.widgets) do
+        if widget.text and widget.text:find("0/300") then found = true end
     end
-    package.loaded[button], package.loaded[label] = widget, widget
-    local ok, err = pcall(s.panel, { owner = p, topleft_root = { AddChild = function(_, w) return w end } })
-    package.loaded[button], package.loaded[label] = oldbutton, oldtext
-    assert(ok, err)
-    s.draw()
-    s.click()
-    assert(s.line:find("0/300") and s.sent == "fk_training.train")
+    assert(found and s.sent == "fk_training.train")
 end)
 
 test("foundations: selective installation and preflight never leak across applications", function()
-    local install, mdst = require("mdst.foundations"), require("mdst")
+    local install, mdst = kit("foundations"), kit()
     local a, b = mdst.new({}), mdst.new({})
     test.raises("unknown foundation", function() install(a, {"buff", "typo"}) end)
     test.raises("duplicate foundation", function() install(a, {"buff", "buff"}) end)

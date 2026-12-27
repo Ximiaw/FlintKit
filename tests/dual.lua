@@ -34,6 +34,7 @@ local function capture(root, file, style)
             return batch(self, name, configs)
         end
         function app:finish()
+            require("mdst.audit").check(self)
             result.file = self.file
             for i, item in ipairs(self.queue) do
                 result[i] = { name = item.name, config = item.config, priority = item.entry.priority }
@@ -64,7 +65,7 @@ local function same(a, b, path)
     end
 end
 
-for _, name in ipairs({ "workshop", "training", "expedition", "archive", "relics" }) do
+for _, name in ipairs({ "workshop", "training", "expedition", "archive", "relics", "beacon" }) do
     test("dual declaration parity: " .. name, function()
         local root, info = "examples/" .. name .. "/", {}
         run(root .. "modinfo.lua", info)

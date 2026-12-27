@@ -120,4 +120,9 @@ local function prepare(ctx, c)
     end
 end
 
-return { methods = methods, prepare = prepare }
+return {
+    methods = methods, prepare = prepare,
+    config_fields = "name gender modes monicker profile status start_items start_items_by_mode tags assets "
+        .. "player_assets player_prefabs player_common_postinit player_master_postinit ghost_speed_mul "
+        .. "combat skin mini_map_icon icon",
+}

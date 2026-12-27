@@ -17,3 +17,5 @@
 *.luac
 *.log
 *.zip
+__pycache__/
+*.pyc

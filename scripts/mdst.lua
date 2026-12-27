@@ -79,6 +79,7 @@ local function enqueue(module, config)
         config = config, index = #queue + 1,
     }
     queue[item.index] = item
+    module.entry.count = (module.entry.count or 0) + 1
     return setmetatable(item, Builder)
 end
 
@@ -162,7 +163,8 @@ local function phase(app, name, fn, next_state)
     if not ok then
         app.state = "failed"
         local where = item and (" %s[%d]"):format(item.name, item.index) or ""
-        error(("mdst %s%s: %s"):format(name, where, tostring(message)), 0)
+        app.context.failure = ("mdst %s%s: %s"):format(name, where, tostring(message))
+        error(app.context.failure, 0)
     end
     app.state = next_state
     return app

@@ -5,19 +5,20 @@ RELICS := dist/fk_relics
 ARCHIVE := dist/fk_archive_trial
 TRAINING := dist/fk_training
 EXPEDITION := dist/fk_expedition
+BEACON := dist/fk_beacon
 
-.PHONY: check syntax test lint example relics archive training expedition smoke smoke-style
+.PHONY: check syntax test lint example relics archive training expedition beacon smoke smoke-style
 
-check: syntax lint test smoke
+check: syntax lint test smoke test-tools hints
 
 syntax:
-	find scripts examples tests -name '*.lua' -print0 | xargs -0 -n 1 $(LUAC) -p
+	find scripts examples tests tools -name '*.lua' -print0 | xargs -0 -n 1 $(LUAC) -p
 
 test:
 	$(LUA) tests/run.lua
 
 lint:
-	luacheck scripts examples tests
+	luacheck scripts examples tests tools/hints.lua
 
 example:
 	mkdir -p $(EXAMPLE)
@@ -50,7 +51,7 @@ expedition:
 	cp -R scripts/mdst scripts/mdst.lua $(EXPEDITION)/scripts/
 	cp LICENSE $(EXPEDITION)/
 
-smoke: example relics archive training expedition
+smoke: example relics archive training expedition beacon
 	$(MAKE) smoke-style STYLE=table
 	$(MAKE) smoke-style STYLE=chain
 
@@ -62,3 +63,23 @@ smoke-style:
 	MDST_EXAMPLE=$(ARCHIVE) $(LUA) tests/run.lua archive chain relic_boss
 	MDST_EXAMPLE=$(TRAINING) $(LUA) tests/run.lua training
 	MDST_EXAMPLE=$(EXPEDITION) $(LUA) tests/run.lua worldgen expedition
+	MDST_EXAMPLE=$(BEACON) $(LUA) tests/run.lua beacon
+
+beacon:
+	mkdir -p $(BEACON)
+	cp -R examples/beacon/. $(BEACON)/
+	cp -R scripts/mdst scripts/mdst.lua $(BEACON)/scripts/
+	cp LICENSE $(BEACON)/
+
+.PHONY: release test-tools
+release:
+	python3 -B tools/flint.py release --luac $(LUAC)
+
+test-tools: release
+	LUA=$(LUA) LUAC=$(LUAC) python3 -B tests/cli.py
+
+.PHONY: hints
+KIT ?= mdst
+hints:
+	mkdir -p dist/luals
+	$(LUA) tools/hints.lua "$(KIT)"

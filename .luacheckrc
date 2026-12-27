@@ -25,3 +25,5 @@ files["examples/expedition/modmain.lua"] = files["examples/training/modmain.lua"
 files["examples/expedition/modinfo.lua"] = files["examples/workshop/modinfo.lua"]
 files["examples/archive/modmain.lua"] = files["examples/relics/modmain.lua"]
 files["examples/archive/modinfo.lua"] = files["examples/workshop/modinfo.lua"]
+files["examples/beacon/modmain.lua"] = files["examples/training/modmain.lua"]
+files["examples/beacon/modinfo.lua"] = files["examples/workshop/modinfo.lua"]

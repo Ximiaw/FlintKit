@@ -123,3 +123,23 @@ app:add("cooking", {
 料理声明要求 `recipe.name` 和 `recipe.test`。同优先级的候选料理按 `recipe.weight` 加权选择，省略时框架填入 1，显式数值原样保留。省略 `cookers` 时仅注册普通烹饪锅。每个厨具接收一份浅拷贝的配方，同一厨具不能重复注册同名料理。
 
 框架仅注册判定规则。上例的食材、料理产物、可食用组件、贴图和锅内表现需要模组自行提供。食材与料理按声明顺序注册，建议先写食材。可对照公开脚本镜像中的 [modutil.lua](https://github.com/taichunmin/dont-starve-together-game-scripts/blob/master/scripts/modutil.lua) 查看各模块使用的原生函数。
+
+## 服务端 RPC 入参约束
+
+发送给服务器的 RPC 可选用 `params` 和 `interval`。例如下面的入口只接受两个整数，且同一玩家对本入口每 0.15 秒最多通过一次格式检查后进入业务守卫。
+
+```lua
+app:rpc():new():set_to("server"):set_name("choose")
+    :add_param({ type = "integer", min = 1, max = 5 })
+    :add_param({ type = "integer", min = 1, max = 2147483647 })
+    :set_interval(.15)
+    :set_guard(function(p) return not p:HasTag("playerghost") end)
+    :set_fn(function(p, index, revision)
+        return kit.dialogue:choose(p, revision, index)
+    end)
+    :finish()
+```
+
+配置表可直接传 `params = { { type = "boolean" } }`。只检查玩家之后的参数，数量必须完全一致。空数组表示零参数，省略表示不做格式约束。类型可选 `integer`、`number`、`string`、`boolean`。数值必须有限，字符串不允许 NUL，`min`、`max` 含端点，字符串按字节计。布尔值不支持边界。
+
+启用任一约束会先检查玩家有效性。格式通过后按玩家实体和入口分别限频，使用 `GetTime()` 的模拟秒数。守卫拒绝也会消耗本次间隔。参数、间隔和守卫均不能替代业务状态检查，示例还在[对话模块](social.md)核验版本和距离。省略两字段时沿用原转发语义。客户端和分片接收入口使用自己的 `guard`。

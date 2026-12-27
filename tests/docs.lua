@@ -53,13 +53,14 @@ test("API guide: execute both skills, batch registration and a custom adapter", 
     assert(greetings.hello.lines[1] == "欢迎" and greetings.hello.labels.zh == "问候")
 end)
 
-test("API reference lists every method in the 21 field-based modules", function()
+test("API reference lists every method in the 30 field-based modules", function()
     local app = require("mdst").new({})
     require("mdst.foundations")(app)
     require("mdst.adventure")(app)
+    require("mdst.gameplay")(app)
     app:use("worldgen", require("mdst.worldgen").adapter())
     app:use("regimes", require("mdst.regimes").adapter())
-    app:use("placers", require("mdst.placers"))
+    app:use("placers", require("mdst.placers"), 42)
     local listed = 0
     for line in io.lines("docs/api.md") do
         local module, fields, lists, maps = line:match("^| %[(%w+)%]%([^)]*%) | ([^|]+) | ([^|]+) | ([^|]+) |$")
@@ -80,7 +81,7 @@ test("API reference lists every method in the 21 field-based modules", function(
             listed = listed + 1
         end
     end
-    assert(listed == 21)
+    assert(listed == 30)
 end)
 
 test("custom adapter example installs a replicable component", function()
@@ -95,7 +96,17 @@ test("all reference Lua snippets compile", function()
         "character", "prefabs", "recipes", "modules", "migration", "relic-boss",
         "persistence", "network", "combat", "buff", "skill", "boss",
         "equipment", "profession", "quest", "economy", "ai", "dungeon", "ui", "worldgen", "expedition",
+        "social", "runtime", "interaction", "tools",
     }) do
         snippets("docs/" .. topic .. ".md")
     end
+end)
+
+test("social guide creates a party through a real dialogue choice", function()
+    local open, kit = snippets("docs/social.md")[1]({ TheWorld = { ismastersim = true } })
+    local make = require("tests.entity").new
+    local player = make()
+    local view = open(player, make())
+    assert(kit.dialogue:choose(player, view.revision, 1))
+    assert(kit.party:get("trail"):leader(player) == player)
 end)

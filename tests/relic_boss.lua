@@ -1,7 +1,8 @@
+local kit = require("tests.kit")
 local test = require("tests.test")
-local Chain = require("mdst.chain")
-local Hooks = require("mdst.hooks")
-local Context = require("mdst.context")
+local Chain = kit("chain")
+local Hooks = kit("hooks")
+local Context = kit("context")
 local Lanes = require("fk_relics.boss.lanes")
 local setup = require("fk_relics.boss")
 

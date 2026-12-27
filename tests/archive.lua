@@ -1,6 +1,7 @@
+local kit = require("tests.kit")
 local test = require("tests.test")
 local Trial = require("fk_relics.boss.trial")
-local Chain = require("mdst.chain")
+local Chain = kit("chain")
 local root = os.getenv("MDST_EXAMPLE") or "examples/archive"
 
 local function run(path, env)

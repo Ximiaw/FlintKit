@@ -205,4 +205,7 @@ local function prepare(ctx, c)
     end
 end
 
-return { methods = methods, prepare = prepare }
+return {
+    methods = methods, prepare = prepare,
+    config_fields = "prefab_name name describe assets prefabs fn " .. table.concat(entity_fields, " "),
+}

@@ -176,3 +176,24 @@ app:finish()
 [世界生成](worldgen.md) 使用 `modworldgenmain.lua` 和单独的应用。按优先级 27 安装 `mdst.worldgen`，先解析地皮再提交房间和区域。具体游戏通过地图拓扑查找生成结果，无需共享生成时的对象。
 
 [星火远征](expedition.md) 展示跨模块协作。副本只发送通关事件，任务监听事件，城镇负责奖励，成长逻辑消费材料并更新战力。示例入口统一挂接玩家存档、同步展示字段和校验 RPC。模块之间不依赖示例的字段名。
+
+## 交互、实体和社交
+
+使用 `local kit = require("mdst.gameplay")(app)` 安装九个模块。第二个参数可传密集数组，例如 `{ "action", "effects" }`。全部通过 `app:use` 接入，安装列表会先整体检查。各模块的声明按下表排序，与已有模块同优先级时保留声明顺序。
+
+| 优先级 | 模块 | 对应职责 |
+| --- | --- | --- |
+| 24 | [attribute、event、inventory](runtime.md)、[effects](interaction.md) | 管理多来源属性、事件和定时任务，结算背包物资，播放特效 |
+| 25 | [component](runtime.md)、[action](interaction.md) | 在指定预制件上挂载组件与副本，注册玩家操作和候选收集 |
+| 26 | [stategraph](interaction.md) | 绑定动作、事件、状态与时间线。引用动作要先声明并按优先级预检 |
+| 27、28 | [party、dialogue](social.md) | 管理当前分片的队伍与会话。主模拟端保留真实目标和成员 |
+
+[烽火驿站](beacon.md)展示了三个安装器共用一个应用。它从 `mdst.foundations` 补充 network，从 `mdst.adventure` 补充 ui，单独安装 placers。适配器在注册阶段才拿到最终定义，请勿在声明中立即创建实体或执行交易。
+
+## 定位声明问题
+
+`local report = require("mdst.inspect")(app)` 可以在任意阶段调用。它只读取应用状态，不触发预检、加载器或游戏回调。返回表可以独立修改。
+
+- `state`、`file` 对应应用状态和预制件导出文件。`modules[name]` 记录已加载的模块、优先级 `priority` 和声明数 `count`。
+- `order` 记录尚未清空的声明队列，按提交顺序排列。每项含模块名 `name`、优先级与原始 `index`。成功注册后队列会清空，不再保留业务配置。
+- `claims[kind]` 是通过 `ctx:claim` 预留的 ID 数组，预检失败时可能只覆盖部分声明。`failure` 包含最近一次预检或注册失败的错误。诊断只描述框架注册，不追踪游戏运行期回调。

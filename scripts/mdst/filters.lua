@@ -43,4 +43,7 @@ local function prepare(ctx, c)
     end
 end
 
-return { methods = methods, prepare = prepare }
+return {
+    methods = methods, prepare = prepare,
+    config_fields = "name title index custom_pos atlas image image_size",
+}
