@@ -2,8 +2,9 @@ LUA ?= lua5.1
 LUAC ?= luac5.1
 EXAMPLE := dist/mdst_workshop
 RELICS := dist/fk_relics
+TRAINING := dist/fk_training
 
-.PHONY: check syntax test lint example relics smoke
+.PHONY: check syntax test lint example relics training smoke
 
 check: syntax lint test smoke
 
@@ -28,6 +29,13 @@ relics:
 	cp -R scripts/mdst scripts/mdst.lua $(RELICS)/scripts/
 	cp LICENSE $(RELICS)/
 
-smoke: example relics
+training:
+	mkdir -p $(TRAINING)
+	cp -R examples/training/. $(TRAINING)/
+	cp -R scripts/mdst scripts/mdst.lua $(TRAINING)/scripts/
+	cp LICENSE $(TRAINING)/
+
+smoke: example relics training
 	MDST_EXAMPLE=$(EXAMPLE) $(LUA) tests/run.lua example
 	MDST_EXAMPLE=$(RELICS) $(LUA) tests/run.lua relics
+	MDST_EXAMPLE=$(TRAINING) $(LUA) tests/run.lua training

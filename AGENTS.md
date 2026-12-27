@@ -6,7 +6,7 @@
 
 - 先读 [README](README.md)、[架构与扩展](docs/architecture.md) 和对应模块的参考文档。检查 `git status -sb`，保留工作区里已有的改动。
 - `scripts/mdst.lua` 管理应用和构建器，`scripts/mdst/context.lua` 负责游戏环境，`bundle.lua` 负责预制件交接。领域逻辑留在各模块内。旧入口在 `scripts/core/`。
-- `examples/workshop/` 和 `examples/relics/` 分别是彩石工坊与遗迹回响的源文件。后者的实机验证使用独立测试存档，见[玩法与验证](docs/relics.md)。`dist/` 由 Make 生成，直接改动生成目录不会进入版本库。
+- `examples/workshop/`、`examples/relics/` 和 `examples/training/` 分别是彩石工坊、遗迹回响与共鸣训练场的源文件。后两者的实机验证使用独立测试存档，见[遗迹回响](docs/relics.md)和[共鸣训练场](docs/training.md)。`dist/` 由 Make 生成，直接改动生成目录不会进入版本库。
 
 ## 约定
 
