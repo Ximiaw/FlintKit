@@ -73,14 +73,26 @@
       "build": "fkv_queen",
       "bank": "fkv_queen",
       "clips": [
-        "idle"
+        "idle",
+        "takeoff",
+        "fly",
+        "charge",
+        "dive",
+        "hit",
+        "fall"
       ]
     },
     "anim/fkv_grub.zip": {
       "build": "fkv_grub",
       "bank": "fkv_grub",
       "clips": [
-        "idle"
+        "idle",
+        "takeoff",
+        "fly",
+        "charge",
+        "dive",
+        "hit",
+        "fall"
       ]
     },
     "anim/fkv_wick.zip": {
@@ -134,7 +146,8 @@
       "build": "fkv_seal",
       "bank": "fkv_seal",
       "clips": [
-        "idle"
+        "idle",
+        "trail"
       ]
     },
     "anim/fkv_cocoon.zip": {

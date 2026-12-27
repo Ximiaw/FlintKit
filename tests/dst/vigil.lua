@@ -93,7 +93,14 @@ local function verify(G, spawned)
     choose(1)
     local run = p.fkv.run
     assert(run and q.fkv.run == run and #run.roster == 2 and run.runtime.left == 3)
-    coroutine.yield(4.6)
+    local scout = run.runtime.mobs[1]
+    -- 空服没有真实玩家激活附近物理。仅在本脚本唤醒待观测实体。
+    for _, mob in ipairs(run.runtime.mobs) do mob.entity:SetCanSleep(false) end
+    local sx, _, sz = scout.Transform:GetWorldPosition()
+    coroutine.yield(2.5)
+    local nx, _, nz = scout.Transform:GetWorldPosition()
+    assert((sx-nx)^2 + (sz-nz)^2 > .25, "swarm stationary")
+    coroutine.yield(2.1)
     print("[Vigil] AI", p.components.health.currenthealth, q.components.health.currenthealth)
     command(p, "special")
     for _ = 1, 6 do
@@ -153,11 +160,52 @@ local function verify(G, spawned)
     end
     assert(run.index == 3)
     local queen = run.runtime.mobs[1]
+    queen.entity:SetCanSleep(false)
     queen.Physics:Teleport(x+60, 0, z+40)
-    coroutine.yield(2)
+    coroutine.yield(.4)
     assert(queen:GetDistanceSqToInst(tower) <= 25, "boss left arena")
+    p.Physics:Teleport(x+1, 0, z)
+    queen.components.health:DoDelta(-450)
+    local flight = queen.fkv_flight
+    for _ = 1, 20 do
+        coroutine.yield(.1)
+        if flight.leg then break end
+    end
+    local leg = assert(flight.leg, "missing dive")
+    assert(flight.phase == 2 and #flight.marks > 0)
+    local mark = flight.marks[1]
+    local health = p.components.health
+    health:SetPercent(1)
+    local before = health.currenthealth
+    for _ = 1, 24 do
+        coroutine.yield(.1)
+        if flight.leg ~= leg then break end
+    end
+    assert(not mark:IsValid() and flight.leg and flight.leg.second, "missing second dive")
+    assert(health.currenthealth < before, "dive missed stationary target")
+    print("[Vigil] First dive hit", before, health.currenthealth)
+    -- 站在第二段路径法线外三步，第一轮灼印尚未落下。
+    leg = flight.leg
+    local du, dv = leg.tx-leg.x, leg.tz-leg.z
+    local distance = math.sqrt(du*du + dv*dv)
+    p.Physics:Teleport((leg.x+leg.tx)/2-3*dv/distance, 0, (leg.z+leg.tz)/2+3*du/distance)
+    before = health.currenthealth
+    for _ = 1, 20 do
+        coroutine.yield(.1)
+        if flight.leg ~= leg then break end
+    end
+    assert(not flight.leg and health.currenthealth >= before, "dodge")
+    queen.components.health:DoDelta(-400)
+    for _ = 1, 38 do
+        coroutine.yield(.1)
+        if flight.leg and flight.leg.second then break end
+    end
+    assert(flight.phase == 3 and flight.leg and flight.leg.second, "no return")
+    print("[Vigil] Dodged retargeted dive, return path signalled")
+    mark = flight.marks[1]
     queen.components.health:DoDelta(-2000)
     coroutine.yield(.5)
+    assert(not mark:IsValid() and not queen:IsValid())
     assert(run.wins == 2 and p.fkv.wins == 2 and q.fkv.wins == 1)
     assert(p.components.inventory:Has("fkv_heart", 3) and p.components.inventory:Has("fkv_silk", 6))
     print("[Vigil] Eclipse, arena anchor and double loot OK")

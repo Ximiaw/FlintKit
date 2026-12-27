@@ -134,7 +134,8 @@ local function setup(game, key, group, spec)
         spec.components = { "inspectable", "health", "combat" }
         spec.common_postinit = function(i)
             -- 悬停蛾群可被近战瞄准，但不与地面建筑或角色相互推挤。
-            G.MakeFlyingCharacterPhysics(i, 0, key == "queen" and .7 or .3)
+            G.MakeFlyingCharacterPhysics(i, 1, key == "queen" and .7 or .3)
+            i.Physics:SetCollisionMask(G.COLLISION.GROUND)
             i.entity:AddDynamicShadow()
             i.DynamicShadow:SetSize(key == "queen" and 3 or 1.25, 1)
         end
@@ -201,6 +202,16 @@ return function(game)
             animation = "idle", loop = true }
         setup(game, key, group, spec)
         declare("prefabs", spec)
+        if group == "enemy" then
+            declare("prefabs", {
+                prefab_name = id .. "_fall", bank = id, build = id, animation = "fall", loop = false,
+                tags = { "FX", "NOCLICK" },
+                master_postinit = function(i)
+                    i.persists = false
+                    i:DoTaskInTime(.8, i.Remove)
+                end,
+            })
+        end
     end
     declare("resources", { assets = assets, minimap = { atlas }, inventory = icons })
     declare("strings", { path = { "CHARACTERS", "GENERIC", "ACTIONFAIL", "FKV_LIGHT", "GENERIC" },
