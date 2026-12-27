@@ -48,6 +48,7 @@ local function button(ctx, parent, label, x, y, width, fn)
     widget:SetText(label)
     widget:SetPosition(x, y)
     widget:SetTextColour(.99, .85, .57, 1)
+    widget:SetTextDisabledColour(.58, .66, .68, 1)
     widget.image:SetSize(width, 31)
     widget:SetOnClick(fn)
     return widget

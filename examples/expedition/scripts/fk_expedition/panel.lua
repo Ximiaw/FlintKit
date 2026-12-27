@@ -1,5 +1,8 @@
 local function line(name)
-    return function(p) return p.fk_explorer and p.fk_explorer:get(name) end
+    return function(p)
+        if name == "hint" and p:HasTag("playerghost") then return "复活后可继续远征" end
+        return p.fk_explorer and p.fk_explorer:get(name)
+    end
 end
 
 return function(app)
@@ -17,7 +20,7 @@ return function(app)
         }
     end
     app:add("ui", {
-        id = "expedition", title = "星火远征", width = 402, x = 302, columns = 4,
+        id = "expedition", title = "星火远征", width = 402, x = 378, columns = 4,
         rows = { line("town"), line("growth"), line("ruins"), line("hint") },
         meter = function(p) return p.fk_explorer and p.fk_explorer:get("power") or 0, 30 end,
         actions = {

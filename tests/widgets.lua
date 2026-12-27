@@ -4,11 +4,12 @@ return function()
     local ui = { labels = {}, widgets = {} }
     local function widget()
         local w = {
-            inst = {}, image = { SetSize = noop }, SetPosition = noop, SetTint = noop, SetClickable = noop,
-            SetTextSize = noop, SetColour = noop, SetTextColour = noop,
+            inst = {}, image = { SetSize = function(self, n) self.width = n end }, SetTint = noop, SetClickable = noop,
+            SetTextSize = noop, SetColour = noop, SetTextColour = noop, SetTextDisabledColour = noop,
         }
         ui.widgets[#ui.widgets + 1] = w
         function w:AddChild(child) child.parent = self return child end
+        function w:SetPosition(x, y) self.x, self.y = x, y end
         function w:SetSize(width) self.width = width end
         function w:SetText(label) self.text = label ui.labels[label] = self end
         function w:SetString(text) self.text = text end

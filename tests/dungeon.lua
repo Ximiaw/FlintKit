@@ -196,7 +196,7 @@ local function guardian()
     inst.entity = { AddTransform = noop, AddAnimState = noop, AddNetwork = noop, SetPristine = noop }
     inst.AnimState = {
         SetBank = noop, SetBuild = noop, PlayAnimation = noop, PushAnimation = noop,
-        SetLightOverride = noop, SetMultColour = noop,
+        SetLightOverride = noop, SetAddColour = noop, SetMultColour = noop,
     }
     inst.Transform.SetFourFaced = noop
     inst.Transform.SetPosition = function(_, x, _, z) inst.x, inst.z = x, z end
@@ -247,7 +247,9 @@ test("expedition: two players have isolated guardians, AI ward, cooldown, resume
     now = 3
     first.task.step()
     assert(first.fk_agent.target == a and first.fk_agent.state == "ward")
-    assert(demo.strike(a) and not demo.strike(a) and demo.status(a):find("防御"))
+    local hit, hint = demo.strike(a)
+    assert(hit and not demo.strike(a) and demo.status(a):find("防御"))
+    assert(hint == "命中 " .. (80 - math.ceil(a.fk_ruins.data.hp)))
     assert(a.fk_ruins.data.hp > 48 and a.fk_ruins.data.hp < 80 and b.fk_ruins.data.hp == 80)
     local snap = demo.save(a)
     a:Remove()

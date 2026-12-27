@@ -7,7 +7,7 @@ local function entity()
         entity = { AddTransform = noop, AddNetwork = noop, AddAnimState = noop, SetPristine = noop },
         Transform = { GetWorldPosition = function() return x, 0, z end, SetPosition = position, SetFourFaced = noop },
         AnimState = { SetMultColour = noop, SetBank = noop, SetBuild = noop, PlayAnimation = noop,
-            SetLightOverride = noop, PushAnimation = noop },
+            SetLightOverride = noop, SetAddColour = noop, PushAnimation = noop },
         Physics = { Teleport = position }, FacePoint = noop,
         IsValid = function(self) return not self.removed end, GetDistanceSqToInst = function() return 16 end,
         DoTaskInTime = function() return { Cancel = noop } end,

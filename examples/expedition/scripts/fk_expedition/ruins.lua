@@ -20,10 +20,12 @@ local function posture(inst, ward)
     inst.fk_defense:set_armor(ward and .65 or 0)
     if ward then
         inst.AnimState:SetMultColour(1, .8, .1, 1)
+        inst.AnimState:SetAddColour(.63, .37, .01, 0)
         inst.AnimState:PlayAnimation("taunt")
         inst.AnimState:PushAnimation("idle_loop", true)
     else
         inst.AnimState:SetMultColour(.35, .8, 1, 1)
+        inst.AnimState:SetAddColour(.02, .21, .44, 0)
     end
 end
 
@@ -156,6 +158,7 @@ return function(app, kit, G)
         local now = G.GetTime()
         if now < (run.next_hit or 0) then return false, "攻击冷却中" end
         local guard = run.runtime.guard
+        local previous = math.ceil(run.data.hp)
         local result = kit.combat:hit("fk_ruin_strike", player, guard, { bonus = player.fk_power or 0 })
         if not result then return false, "守卫暂时无法被击中" end
         run.next_hit = now + .6
@@ -163,7 +166,7 @@ return function(app, kit, G)
         if run.data.hp > 0 then
             guard.AnimState:PlayAnimation("hit")
             guard.AnimState:PushAnimation("idle_loop", true)
-            return true, "命中 " .. math.ceil(result.actual)
+            return true, "命中 " .. (previous - math.ceil(run.data.hp))
         end
         local ok, reason = run:trigger(run.config.rooms[run.index].id, guard, run.ticket)
         if not ok then return false, "下一室无法开启，请换个位置" end

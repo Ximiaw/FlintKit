@@ -139,6 +139,8 @@ test("expedition: remote client renders 13 commands without acquiring server con
     assert(not p.fk_shop and not p.fk_ruins and not p.fk_record and not p.fk_gear)
     assert(not p.fk_explorer:set("power", 10) and not s.spawn("fk_ruin_guard").components.health)
     s.build(s.ui.controls(p))
+    local header = s.ui.labels["星火远征   −"]
+    assert(header.parent.x - header.image.width / 2 >= 170)
     local count, seen = 0, {}
     for label, button in pairs(s.ui.labels) do
         if not label:find("星火远征") then
@@ -150,7 +152,16 @@ test("expedition: remote client renders 13 commands without acquiring server con
     end
     assert(count == 13 and seen.travel and seen.strike and seen.promote)
     p.tags.playerghost = true
+    header.parent.draw()
+    local ghost_hint
+    for _, widget in ipairs(s.ui.widgets) do
+        if widget.text == "复活后可继续远征" then ghost_hint = widget end
+    end
+    assert(ghost_hint and s.ui.labels["穿脱"].disabled)
     s.sent = nil
     s.ui.labels["穿脱"].click()
     assert(not s.sent)
+    p.tags.playerghost = nil
+    header.parent.draw()
+    assert(ghost_hint.text == "" and not s.ui.labels["穿脱"].disabled)
 end)
