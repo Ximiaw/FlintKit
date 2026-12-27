@@ -124,6 +124,7 @@ local function prepare(ctx, c, groups, definitions)
     check.id(c.component, "action.component")
     if c.right == nil then c.right = true end
     check.type(c.right, "boolean", "action.right")
+    if c.invalid_hold_action ~= nil then check.type(c.invalid_hold_action, "boolean", "action.invalid_hold_action") end
     if c.priority ~= nil then check.number(c.priority, "action.priority") end
     if c.range == nil then c.range = 4 end
     check.number(c.range, "action.range", 0)
@@ -137,6 +138,7 @@ local function prepare(ctx, c, groups, definitions)
     return function()
         local action = add(code, c.label, function(act) return execute(ctx, c, act) end)
         action.priority, action.rmb, action.distance = c.priority or 0, c.right, c.distance
+        if c.invalid_hold_action ~= nil then action.invalid_hold_action = c.invalid_hold_action end
         definitions[c.id] = action
         local entries = groups[key] or {}
         entries[#entries + 1] = { action = action, config = c }
@@ -152,7 +154,8 @@ local function adapter()
     local groups, definitions = {}, {}
     return {
         definitions = definitions,
-        methods = methods("id label kind component right priority distance range available guard perform graphs",
+        methods = methods(
+            "id label kind component right priority distance range invalid_hold_action available guard perform graphs",
             { graph = "graphs" }),
         prepare = function(ctx, c) return prepare(ctx, c, groups, definitions) end,
     }

@@ -47,6 +47,7 @@ app:finish()
 | `id`、`label` | 小写 ID 和显示文本。`garden_wave` 对应 `ACTIONS.GARDEN_WAVE` 和 `STRINGS.ACTIONS.GARDEN_WAVE`。注册完成后可读 `kit.action.definitions.garden_wave` |
 | `kind`、`component` | 默认 `SCENE`。组件名必填，使用小写。组件所在实体见下表 |
 | `right`、`priority` | 默认右键、优先级 0。显式 `false` 表示左键。背包格使用操作有时省略按键，按右键处理 |
+| `invalid_hold_action` | 可选布尔值。设为 true 时阻止原生玩家控制器长按重复执行，适合换档等单次操作。链式调用为 `:set_invalid_hold_action(true)`。服务端仍须自行处理冷却。 |
 | `distance`、`range` | `distance` 是原生走近距离，省略时由游戏决定。`range` 是执行时的水平中心距离上限，默认 4。前者不能大于后者。大型建筑需预留碰撞半径 |
 | `available(doer, source, target, point)` | 可选。两端收集时和主模拟端执行前都会调用，返回真才允许。只读公开标签或副本，避免扣费、播放特效或访问仅服务端存在的组件 |
 | `guard(act)` | 可选。主模拟端在执行前验证权限、资源、地形或冷却等游戏规则，返回假值时取消 |

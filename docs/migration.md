@@ -2,6 +2,10 @@
 
 [回到首页](../README.md) · [应用生命周期](architecture.md) · [方法速查](api.md)
 
+## 咔哒蒸汽社与单次动作
+
+新增独立示例 [咔哒蒸汽社](../examples/automation/README.md)，原有示例无需迁移。动作可用 `invalid_hold_action = true` 或 `:set_invalid_hold_action(true)` 禁止按住重复操作，省略时保留引擎默认行为。对应接口见 DST 的 `actions.lua` 和 `components/playercontroller.lua`。
+
 ## 本次破坏性变更
 
 完整替换模组中的 `scripts/mdst.lua` 和 `scripts/mdst/`，删除 `scripts/core/`。同时更新专服与客户端。使用多个示例时，优先安装 [`make release` 生成的独立包](tools.md)，避免混用不同版本的 Lua 模块。

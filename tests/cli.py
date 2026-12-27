@@ -1,5 +1,7 @@
 """在项目构建目录中验证脚手架、隔离包与拒绝路径。"""
+from io import BytesIO
 from pathlib import Path
+import xml.etree.ElementTree as ET
 import os
 import re
 import subprocess
@@ -10,6 +12,7 @@ from zipfile import ZipFile
 LUA = os.environ.get("LUA", "lua5.1")
 SUITES = {
     "fk_beacon": ["beacon"], "fk_expedition": ["worldgen", "expedition"],
+    "fk_automation": ["automation"],
     "fk_training": ["training"], "mdst_workshop": ["example"], "fk_relics": ["relics"],
     "fk_archive_trial": ["archive", "chain", "relic_boss"],
 }
@@ -23,6 +26,21 @@ def cli(*args, error=None):
         assert call.returncode and error in call.stderr, call.stderr
 
 
+def automation_art(package, slug):
+    atlas = ET.fromstring(package.read(f"{slug}/images/fk_steam.xml"))
+    assert package.read(f"{slug}/images/" + atlas.find("Texture").attrib["filename"]).startswith(b"KTEX")
+    assert package.read(f"{slug}/modicon.tex").startswith(b"KTEX")
+    icons = [item.attrib["name"] for item in atlas.find("Elements")]
+    assert len(set(icons)) == len(icons) == 7
+    for key in ("boiler", "reaper", "mill", "drill", "kiln", "lathe", "wind"):
+        name = "fk_steam_" + key
+        assert name + ".tex" in icons
+        with ZipFile(BytesIO(package.read(f"{slug}/anim/{name}.zip"))) as anim:
+            assert anim.read("build.bin").startswith(b"BILD") and anim.read("atlas-0.tex").startswith(b"KTEX")
+            data = anim.read("anim.bin")
+            assert data.startswith(b"ANIM") and name.encode() in data and b"idle" in data and b"work" in data
+
+
 def extract(archive, work, slug):
     with ZipFile(archive) as package:
         names = package.namelist()
@@ -34,6 +52,8 @@ def extract(archive, work, slug):
         for path in names:
             if path.endswith(".lua"):
                 assert not re.search(rb'require[(]"mdst[."]', package.read(path)), path
+        if slug == "fk_automation":
+            automation_art(package, slug)
         package.extractall(work)
 
 
@@ -67,7 +87,7 @@ def release(work):
         for style in ("table", "chain"):
             env = dict(os.environ, MDST_EXAMPLE=str(work / slug), MDST_API_STYLE=style, MDST_KIT=slug + "_kit")
             subprocess.run([LUA, "tests/run.lua", *suites], env=env, check=True)
-    print("six isolated packages x two API styles: OK")
+    print("seven isolated packages x two API styles: OK")
 
 
 if __name__ == "__main__":

@@ -6,8 +6,9 @@ ARCHIVE := dist/fk_archive_trial
 TRAINING := dist/fk_training
 EXPEDITION := dist/fk_expedition
 BEACON := dist/fk_beacon
+AUTOMATION := dist/fk_automation
 
-.PHONY: check syntax test lint example relics archive training expedition beacon smoke smoke-style
+.PHONY: check syntax test lint example relics archive training expedition beacon automation smoke smoke-style
 
 check: syntax lint test smoke test-tools hints
 
@@ -51,7 +52,7 @@ expedition:
 	cp -R scripts/mdst scripts/mdst.lua $(EXPEDITION)/scripts/
 	cp LICENSE $(EXPEDITION)/
 
-smoke: example relics archive training expedition beacon
+smoke: example relics archive training expedition beacon automation
 	$(MAKE) smoke-style STYLE=table
 	$(MAKE) smoke-style STYLE=chain
 
@@ -64,6 +65,7 @@ smoke-style:
 	MDST_EXAMPLE=$(TRAINING) $(LUA) tests/run.lua training
 	MDST_EXAMPLE=$(EXPEDITION) $(LUA) tests/run.lua worldgen expedition
 	MDST_EXAMPLE=$(BEACON) $(LUA) tests/run.lua beacon
+	MDST_EXAMPLE=$(AUTOMATION) $(LUA) tests/run.lua automation
 
 beacon:
 	mkdir -p $(BEACON)
@@ -83,3 +85,9 @@ KIT ?= mdst
 hints:
 	mkdir -p dist/luals
 	$(LUA) tools/hints.lua "$(KIT)"
+
+automation:
+	mkdir -p $(AUTOMATION)
+	cp -R examples/automation/. $(AUTOMATION)/
+	cp -R scripts/mdst scripts/mdst.lua $(AUTOMATION)/scripts/
+	cp LICENSE $(AUTOMATION)/

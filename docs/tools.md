@@ -33,9 +33,9 @@ python3 tools/flint.py pack projects/pine_camp
 
 ## 发布框架示例
 
-`make release` 直接从仓库源文件构建六个单独 ZIP，位于 `dist/release/`。每个包都有自己的框架模块路径，避免不同版本在同一 Lua 虚拟机里抢用 `package.loaded.mdst`。它们仍共享游戏自身的注册表，游戏实体、动作、配方、组件与网络命名仍需区分。请勿同时启用两份档案馆 Boss。
+`make release` 直接从仓库源文件构建七个单独 ZIP，位于 `dist/release/`。每个包都有自己的框架模块路径，避免不同版本在同一 Lua 虚拟机里抢用 `package.loaded.mdst`。它们仍共享游戏自身的注册表，游戏实体、动作、配方、组件与网络命名仍需区分。请勿同时启用两份档案馆 Boss。
 
-`make beacon` 等原有目标仍生成与教程路径一致的普通目录，适合对照源码调试。分发时优先用独立 ZIP。`make test-tools` 会在临时目录检验重复构建、损坏源码、符号链接、两个脚手架项目共存，以及六个 ZIP 解压后的两种 API。CI 的 `FlintKit-Demos` 附件包含六个 ZIP，先解开外层，再按需解压模组。
+`make beacon` 等原有目标仍生成与教程路径一致的普通目录，适合对照源码调试。分发时优先用独立 ZIP。`make test-tools` 会在临时目录检验重复构建、损坏源码、符号链接、两个脚手架项目共存，以及七个 ZIP 解压后的两种 API。CI 的 `FlintKit-Demos` 附件包含七个 ZIP，先解开外层，再按需解压模组。
 
 ## 配置字段检查
 
