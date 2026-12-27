@@ -3,7 +3,7 @@ local root = os.getenv("MDST_EXAMPLE") or "."
 package.path = root .. "/scripts/?.lua;./?.lua"
 local test = require("tests.test")
 local suites = #arg > 0 and arg or {
-    "application", "modules", "prefabs", "character", "recipes", "example", "docs",
+    "application", "modules", "prefabs", "character", "recipes", "example", "docs", "chain", "regimes",
 }
 for _, name in ipairs(suites) do
     local before = test.count
