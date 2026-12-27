@@ -20,6 +20,13 @@ jobs:
           sudo apt-get install -y python3 lua${{ matrix.lua }} lua-check
       - name: Syntax, lint, tests and both API styles for six packaged mods
         run: make check LUA=lua${{ matrix.lua }} LUAC=luac${{ matrix.lua }}
+      - name: Upload LuaLS declarations
+        if: matrix.lua == '5.1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: FlintKit-LuaLS
+          path: dist/luals/mdst.lua
+          if-no-files-found: error
       - name: Upload isolated mod packages
         if: matrix.lua == '5.1'
         uses: actions/upload-artifact@v4

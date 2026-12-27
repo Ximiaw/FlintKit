@@ -52,9 +52,11 @@ configuration_options = {{
 ''', encoding="utf-8")
     (project / "modmain.lua").write_text(f'''local app = require("{slug}_kit").new(env)
 require("{slug}.recipes")(app, GetModConfigData("api_style") == "chain")
+require("{slug}_kit.audit").check(app)
 app:finish()
 ''', encoding="utf-8")
-    (module / "recipes.lua").write_text(f'''return function(app, chain)
+    (module / "recipes.lua").write_text(f'''---@param app FlintKit_{slug}_kit_App
+return function(app, chain)
     local name, config = "{slug}_rope", {{ product = "rope" }}
     local desc = "把细枝和草编成绳子。"
     if chain then

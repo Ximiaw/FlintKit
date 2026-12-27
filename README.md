@@ -20,6 +20,8 @@ python3 tools/flint.py pack projects/pine_camp
 
 将 `dist/release/pine_camp.zip` 解压到游戏的 `mods/`。新项目带一条可制作的绳索配方和两种 API 入口。打包工具为每个项目生成独立的框架模块名，降低多个模组同时加载不同版本时的冲突。见[目录约定与分发指南](docs/tools.md)。
 
+使用 LuaLS 的作者可以运行 `make hints KIT=pine_camp_kit` 生成[编辑器补全](docs/tools.md#编辑器补全)。手工接入的项目用 `make hints`。新项目还会在注册前[检查配置表的字段拼写](docs/tools.md#配置字段检查)。
+
 **只想试玩示例**可以执行 `make release`，从 `dist/release/` 选取需要的 ZIP。档案馆试炼和遗迹回响包含同一个 Boss，同时启用时请在遗迹回响关闭 Boss。
 
 ## 接入已有模组

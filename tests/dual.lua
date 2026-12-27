@@ -34,6 +34,7 @@ local function capture(root, file, style)
             return batch(self, name, configs)
         end
         function app:finish()
+            require("mdst.audit").check(self)
             result.file = self.file
             for i, item in ipairs(self.queue) do
                 result[i] = { name = item.name, config = item.config, priority = item.entry.priority }

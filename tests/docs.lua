@@ -96,7 +96,7 @@ test("all reference Lua snippets compile", function()
         "character", "prefabs", "recipes", "modules", "migration", "relic-boss",
         "persistence", "network", "combat", "buff", "skill", "boss",
         "equipment", "profession", "quest", "economy", "ai", "dungeon", "ui", "worldgen", "expedition",
-        "social", "runtime", "interaction",
+        "social", "runtime", "interaction", "tools",
     }) do
         snippets("docs/" .. topic .. ".md")
     end

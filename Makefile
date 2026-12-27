@@ -9,16 +9,16 @@ BEACON := dist/fk_beacon
 
 .PHONY: check syntax test lint example relics archive training expedition beacon smoke smoke-style
 
-check: syntax lint test smoke test-tools
+check: syntax lint test smoke test-tools hints
 
 syntax:
-	find scripts examples tests -name '*.lua' -print0 | xargs -0 -n 1 $(LUAC) -p
+	find scripts examples tests tools -name '*.lua' -print0 | xargs -0 -n 1 $(LUAC) -p
 
 test:
 	$(LUA) tests/run.lua
 
 lint:
-	luacheck scripts examples tests
+	luacheck scripts examples tests tools/hints.lua
 
 example:
 	mkdir -p $(EXAMPLE)
@@ -77,3 +77,9 @@ release:
 
 test-tools: release
 	LUA=$(LUA) LUAC=$(LUAC) python3 -B tests/cli.py
+
+.PHONY: hints
+KIT ?= mdst
+hints:
+	mkdir -p dist/luals
+	$(LUA) tools/hints.lua "$(KIT)"
