@@ -19,7 +19,7 @@ test:
 	$(LUA) tests/run.lua
 
 lint:
-	luacheck scripts examples tests tools/hints.lua
+	luacheck scripts examples tests tools/*.lua
 
 example:
 	mkdir -p $(EXAMPLE)

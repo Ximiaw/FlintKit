@@ -26,6 +26,28 @@ def cli(*args, error=None):
         assert call.returncode and error in call.stderr, call.stderr
 
 
+def lookup():
+    def run(*args):
+        return subprocess.run([LUA, "tools/api.lua", *args], capture_output=True, text=True)
+
+    listing = run()
+    listing.check_returncode()
+    rows = [line.split("\t") for line in listing.stdout.splitlines()[1:]]
+    assert len(rows) == len({row[0] for row in rows}) == 34
+    for name, group, guide in rows:
+        detail = run(name)
+        detail.check_returncode()
+        assert guide in detail.stdout and f"scripts/mdst/{name}.lua" in detail.stdout
+        if group != "builtin":
+            assert group in detail.stdout
+    action = run("action").stdout.split()
+    assert "invalid_hold_action" in action and "set_invalid_hold_action" in action
+    for args in [("unknown",), ("../scripts/mdst",), ("skill", "boss")]:
+        error = run(*args)
+        assert error.returncode and not error.stdout and "tools/api.lua" in error.stderr
+    print("API lookup: 34 modules and invalid inputs OK")
+
+
 def automation_art(package, slug):
     atlas = ET.fromstring(package.read(f"{slug}/images/fk_steam.xml"))
     assert package.read(f"{slug}/images/" + atlas.find("Texture").attrib["filename"]).startswith(b"KTEX")
@@ -91,6 +113,7 @@ def release(work):
 
 
 if __name__ == "__main__":
+    lookup()
     with tempfile.TemporaryDirectory(dir="dist") as directory:
         starter(Path(directory))
         release(Path(directory))
