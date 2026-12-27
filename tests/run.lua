@@ -10,7 +10,7 @@ local suites = #arg > 0 and arg or {
     "application", "modules", "prefabs", "character", "recipes", "example", "docs", "chain", "regimes",
     "persistence", "network", "combat", "buff", "skill", "boss", "training",
     "equipment", "profession", "quest", "economy", "ai", "dungeon", "ui", "worldgen", "expedition",
-    "relic_boss", "relic_weather", "relic_ecology", "relics",
+    "archive", "relic_boss", "relic_weather", "relic_ecology", "relics",
 }
 for _, name in ipairs(suites) do
     local before = test.count

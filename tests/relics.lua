@@ -9,7 +9,8 @@ end
 
 local function load_mod(options, create)
     local hooks, prefabs, recipe = {}, {}
-    local G = { STRINGS = {}, TECH = { SCIENCE_ONE = {} }, CreateEntity = create or function() end }
+    local G = { EQUIPSLOTS = { BODY = "body" }, MakeInventoryPhysics = function() end,
+        STRINGS = {}, TECH = { SCIENCE_ONE = {} }, CreateEntity = create or function() end }
     G.Asset = function(kind, path) return { type = kind, file = path } end
     local env = {
         GLOBAL = G,
@@ -46,7 +47,7 @@ end
 test("relics: packaged mod loads all seven rules on forest master only", function()
     local info = {}
     run("modinfo", info)
-    assert(info.all_clients_require_mod and info.dst_compatible and #info.configuration_options == 2)
+    assert(info.all_clients_require_mod and info.dst_compatible and #info.configuration_options == 3)
     local G, hooks, prefabs, recipe = load_mod({})
     assert(hooks.archive_orchestrina_main and prefabs.fk_archive_segment and prefabs.fk_altar)
     assert(recipe.placer == "fk_altar_placer" and prefabs[recipe.placer])

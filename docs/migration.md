@@ -33,6 +33,13 @@ app:finish()
 | 旧配置依赖 `false` 被忽略或 0 被替换 | 显式布尔值保留。零值是否合法取决于字段，例如伤害倍率允许 0，攻击间隔必须大于 0 |
 | 料理省略了 `recipe.weight` | 现在注册时自动补 1，不修改原表。旧版可显式填 1，避免 DST 768999 的 `scripts/cooking.lua` 在 `CalculateRecipe` 中对空值执行运算 |
 
+## 档案馆试炼与遗迹回响 0.2.0
+
+- `make archive` 可单独构建长蜈。若同时使用遗迹回响提供地表规则，在遗迹回响中关闭 `boss`。两端更新到同版，先备份存档。若要移除地表规则，先按下节步骤解除献祭。
+- 旧 `fk_archive` 按现有体节和生命建立阶段起点，从零分开始，不补发已跨过的阶段奖励。旧 `fk_archive_won` 继续生效。新版存档额外保存 `fk_trial`，降级会丢失计分和回退进度。停用所有长蜈模块可能丢失棱镜之心。
+- 此前离场会无限暂停。现在全员离开 30 秒会丢失本阶段进度。`hints` 默认开启。详见[奖惩与存档](relic-boss.md)。
+- `chain:kill` 保留原字段，新增 `matches` 数组。`fk_archive_defeated` 事件增加 `score`，旧监听函数可继续只读 `anchor`。
+
 ## 接入遗迹回响
 
 现有应用无需改动。`mdst.chain`、`mdst.regimes`、`mdst.placers` 均为[可选模块](architecture.md#可选玩法模块)。框架本身不注册 Boss 或改动世界。要运行整套玩法，使用 `make relics` 的独立模组包，保留其 `scripts/components/` 和 `scripts/prefabs/` 入口。

@@ -48,3 +48,10 @@ jobs:
           name: fk_expedition
           path: dist/fk_expedition/
           if-no-files-found: error
+      - name: Upload Archive Trial mod
+        if: matrix.lua == '5.1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: fk_archive_trial
+          path: dist/fk_archive_trial/
+          if-no-files-found: error

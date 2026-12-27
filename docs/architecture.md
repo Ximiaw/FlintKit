@@ -133,7 +133,7 @@ app:finish()
 
 | 模块 | 接入方式与数据边界 |
 | --- | --- |
-| [mdst.chain](../scripts/mdst/chain.lua) | `Chain.new(random)` 或 `Chain.load(snapshot, random)` 创建分节模型。可注入接受正整数上限的随机函数。模型只持有顺序、宝石和生命，场景对象由调用方持有 |
+| [mdst.chain](../scripts/mdst/chain.lua) | `Chain.new(random)` 或 `Chain.load(snapshot, random)` 创建分节模型。可注入接受正整数上限的随机函数。`chain:moves()` 预览能立即连消的下标，`chain:kill(i).matches` 返回消除的各组。计分、掉落和场景实体由[调用方](relic-boss.md)持有 |
 | [mdst.regimes](../scripts/mdst/regimes.lua) | 每个应用调用一次 `adapter()`，以优先级 24 注册到 `app:use`。用 `app:add("regimes", rule)` 声明规则。注册后从适配器的 `definitions` 取得按 ID 索引的定义 |
 | [mdst.placers](../scripts/mdst/placers.lua) | 以优先级 42 注册，声明 `name`、`bank`、`build`、`animation` 四个字符串。需要时加载 `prefabutil`。预览与普通预制件共用名称检查和导出文件，配方的 `config.placer` 引用该名称 |
 
