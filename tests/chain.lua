@@ -1,5 +1,6 @@
+local kit = require("tests.kit")
 local test = require("tests.test")
-local Chain = require("mdst.chain")
+local Chain = kit("chain")
 
 local function pattern(n)
     local parts = {}

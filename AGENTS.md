@@ -38,3 +38,8 @@
 
 - `scripts/mdst/gameplay.lua` 安装九个交互与运行时模块。`examples/beacon/` 同时使用三个安装器。运行 `make beacon` 和 `lua5.1 tests/run.lua interaction runtime social beacon ui dual` 检查。实际玩家路径见[烽火驿站](docs/beacon.md)。
 - 远征、训练场和驿站共用 HUD 的 `flintkit` 组。列表提交需验证所属玩家和版本，服务端根据会话重验目标。改动界面时检查所有同组入口的间距、收起、重连和卸载。
+
+## 命令行工具
+
+- `tools/flint.py` 只依赖 Python 标准库。`make test-tools` 从源码生成命名隔离的六个 ZIP，解压后双模式验收，同时测试脚手架。使用 `python3 -B` 可避免生成字节码缓存。
+- 为保证框架内和仓库示例的模块路径可以在发布包中被隔离，引用框架时使用 `require("mdst")` 或 `require("mdst.xxx")` 格式。脚手架生成的作者项目已使用独有前缀，工具不会改写作者代码。

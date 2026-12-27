@@ -1,3 +1,4 @@
+local kit = require("tests.kit")
 local test = require("tests.test")
 local root = os.getenv("MDST_EXAMPLE") or "examples/training"
 local function run(path, env)
@@ -121,7 +122,7 @@ test("training: remote HUD dispatches only the action, without server controller
 end)
 
 test("foundations: selective installation and preflight never leak across applications", function()
-    local install, mdst = require("mdst.foundations"), require("mdst")
+    local install, mdst = kit("foundations"), kit()
     local a, b = mdst.new({}), mdst.new({})
     test.raises("unknown foundation", function() install(a, {"buff", "typo"}) end)
     test.raises("duplicate foundation", function() install(a, {"buff", "buff"}) end)

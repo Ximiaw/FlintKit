@@ -9,7 +9,7 @@ BEACON := dist/fk_beacon
 
 .PHONY: check syntax test lint example relics archive training expedition beacon smoke smoke-style
 
-check: syntax lint test smoke
+check: syntax lint test smoke test-tools
 
 syntax:
 	find scripts examples tests -name '*.lua' -print0 | xargs -0 -n 1 $(LUAC) -p
@@ -70,3 +70,10 @@ beacon:
 	cp -R examples/beacon/. $(BEACON)/
 	cp -R scripts/mdst scripts/mdst.lua $(BEACON)/scripts/
 	cp LICENSE $(BEACON)/
+
+.PHONY: release test-tools
+release:
+	python3 -B tools/flint.py release --luac $(LUAC)
+
+test-tools: release
+	LUA=$(LUA) LUAC=$(LUAC) python3 -B tests/cli.py

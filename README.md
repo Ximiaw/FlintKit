@@ -6,11 +6,25 @@
 
 **FlintKit 是一个给《饥荒联机版》（DST）模组作者用的 Lua 框架。** 34 个声明模块覆盖角色、物品、制作、战斗、世界生成、界面和联机交互。可以使用配置表或链式 API。框架会先检查配置和重名，再按模块优先级注册，并将实体的公共初始化与主模拟端逻辑分开。
 
-[接入已有模组](#接入已有模组) · [两种写法](docs/api.md) · [烽火驿站](docs/beacon.md) · [星火远征](docs/expedition.md) · [共鸣训练场](docs/training.md) · [彩石工坊](#运行彩石工坊) · [档案馆试炼](#挑战棱镜长蜈) · [遗迹回响](#试玩遗迹回响) · [模块指南](#模块指南) · [架构与扩展](docs/architecture.md)
+[新建模组](docs/tools.md) · [接入已有模组](#接入已有模组) · [两种写法](docs/api.md) · [烽火驿站](docs/beacon.md) · [星火远征](docs/expedition.md) · [共鸣训练场](docs/training.md) · [彩石工坊](#运行彩石工坊) · [档案馆试炼](#挑战棱镜长蜈) · [遗迹回响](#试玩遗迹回响) · [模块指南](#模块指南) · [架构与扩展](docs/architecture.md)
+
+## 新建一个可安装的模组
+
+在仓库根目录运行以下命令。需要 Python 3.9+ 和 `luac5.1`。
+
+```sh
+python3 tools/flint.py new projects/pine_camp
+python3 tools/flint.py check projects/pine_camp
+python3 tools/flint.py pack projects/pine_camp
+```
+
+将 `dist/release/pine_camp.zip` 解压到游戏的 `mods/`。新项目带一条可制作的绳索配方和两种 API 入口。打包工具为每个项目生成独立的框架模块名，降低多个模组同时加载不同版本时的冲突。见[目录约定与分发指南](docs/tools.md)。
+
+**只想试玩示例**可以执行 `make release`，从 `dist/release/` 选取需要的 ZIP。档案馆试炼和遗迹回响包含同一个 Boss，同时启用时请在遗迹回响关闭 Boss。
 
 ## 接入已有模组
 
-从[源码包](https://github.com/Ximiaw/FlintKit/archive/refs/heads/main.zip)中取出 [mdst.lua](scripts/mdst.lua) 和整个 [mdst/](scripts/mdst/) 目录，放进模组的 `scripts/`。保留自己的 `modinfo.lua` 和 `modmain.lua`，无需安装额外的 Lua 库。
+从当前版本的仓库中取出 [mdst.lua](scripts/mdst.lua) 和整个 [mdst/](scripts/mdst/) 目录，放进模组的 `scripts/`。保留自己的 `modinfo.lua` 和 `modmain.lua`，无需安装额外的 Lua 库。
 
 ```text
 my_mod/
@@ -152,13 +166,14 @@ app:finish()
 
 ## 本地验证
 
-只运行测试需要 Lua 5.1。完整检查还需 Make、对应版本的 `luac` 和 Luacheck。
+只运行测试需要 Lua 5.1。完整检查还需 Make、Python 3.9+、对应版本的 `luac` 和 Luacheck。
 
 ```sh
 lua5.1 tests/run.lua                    # 全部离线测试
 lua5.1 tests/run.lua character prefabs  # 只测角色与预制件
 lua5.1 tests/run.lua expedition         # 运行远征联动测试
 lua5.1 tests/run.lua builders dual     # 构建器边界与六个示例的两种声明对照
+make test-tools                        # 脚手架、独立 ZIP 和双写法加载
 make check                             # 语法、静态分析、测试和六个示例双模式验收
 make check LUA=lua5.4 LUAC=luac5.4      # 额外兼容性检查
 ```

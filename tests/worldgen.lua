@@ -1,3 +1,4 @@
+local kit = require("tests.kit")
 local test = require("tests.test")
 local function fixture()
     local log = {}
@@ -13,8 +14,8 @@ local function fixture()
             log[id] = data
         end
     end
-    local app = require("mdst").new(env)
-    app:use("worldgen", require("mdst.worldgen").adapter())
+    local app = kit().new(env)
+    app:use("worldgen", kit("worldgen").adapter())
     local surface = { name = "meteor", noise_texture = "noise_meteor" }
     local config = {
         id = "grove", tiles = { { id = "star", ground = surface, minimap = surface } },
