@@ -35,6 +35,9 @@ function App:prefab_file(file)
     return self
 end
 
+-- 可选模块只在当前应用获得快捷入口，不覆盖应用方法或生命周期字段。
+local reserved = { file = true, current = true, publish = true }
+
 function App:use(name, adapter, priority)
     editable(self)
     check.id(name, "module name")
@@ -44,6 +47,9 @@ function App:use(name, adapter, priority)
     if adapter.methods ~= nil then check.type(adapter.methods, "table", "adapter.methods") end
     if priority == nil then priority = 100 end
     self.adapters[name] = { adapter = adapter, priority = check.number(priority, "priority") }
+    if self[name] == nil and not reserved[name] then
+        self[name] = function(app) return app:module(name) end
+    end
     return self
 end
 
@@ -66,17 +72,20 @@ function Builder:finish()
     return self.app
 end
 
-function Builder:new(config)
-    local app = self.app
-    editable(app)
-    if config == nil then config = {} end
+local function enqueue(module, config)
+    local queue = module.app.queue
     local item = {
-        app = app, name = self.name, entry = self.entry,
-        config = copy(check.type(config, "table", self.name .. " config")),
-        index = #app.queue + 1,
+        app = module.app, name = module.name, entry = module.entry,
+        config = config, index = #queue + 1,
     }
-    app.queue[item.index] = item
+    queue[item.index] = item
     return setmetatable(item, Builder)
+end
+
+function Builder:new(config)
+    editable(self.app)
+    if config == nil then config = {} end
+    return enqueue(self, copy(check.type(config, "table", self.name .. " config")))
 end
 
 function Builder:__index(key)
@@ -92,6 +101,17 @@ end
 
 function App:add(name, config)
     return self:module(name):new(config):finish()
+end
+
+-- Validate and copy the whole batch before appending its first declaration.
+function App:add_many(name, configs)
+    local module = self:module(name)
+    local entries = {}
+    for i, config in ipairs(check.list(configs, name .. " declarations")) do
+        entries[i] = copy(check.type(config, "table", name .. " config[" .. i .. "]"))
+    end
+    for _, entry in ipairs(entries) do enqueue(module, entry) end
+    return self
 end
 
 function App:send(to, namespace, name, ...)

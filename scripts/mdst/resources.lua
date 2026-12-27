@@ -1,4 +1,8 @@
 local check = require("mdst.check")
+local methods = require("mdst.methods")(
+    "assets minimap inventory",
+    { asset = "assets", map = "minimap", icon = "inventory" }
+)
 
 local function prepare(ctx, c)
     local assets, maps, icons = {}, {}, {}
@@ -31,4 +35,4 @@ local function prepare(ctx, c)
     end
 end
 
-return { prepare = prepare }
+return { methods = methods, prepare = prepare }

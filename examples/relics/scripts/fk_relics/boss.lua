@@ -255,17 +255,19 @@ local function attach(inst, G, hints)
     end
 end
 
-return function(app, G, hints)
-    View.register(app, G)
-    Rewards.register(app, G)
-    app:add("hooks", {
-        kind = "prefab", side = "master", target = "archive_orchestrina_main",
-        fn = function(inst) attach(inst, G, hints ~= false) end,
-    })
-    for _, id in ipairs({ "archive_centipede", "archive_centipede_husk" }) do
-        app:add("hooks", {
-            kind = "prefab", side = "master", target = id,
-            fn = function(inst) inst:DoTaskInTime(0, remove) end,
-        })
+return function(app, G, hints, chain)
+    View.register(app, G, chain)
+    Rewards.register(app, G, chain)
+    local function on_puzzle(inst) attach(inst, G, hints ~= false) end
+    local function on_vanilla(inst) inst:DoTaskInTime(0, remove) end
+    local function hook(id, fn)
+        if chain then
+            app:hooks():new():set_kind("prefab"):set_side("master"):set_target(id):set_fn(fn):finish()
+        else
+            app:add("hooks", { kind = "prefab", side = "master", target = id, fn = fn })
+        end
     end
+    hook("archive_orchestrina_main", on_puzzle)
+    hook("archive_centipede", on_vanilla)
+    hook("archive_centipede_husk", on_vanilla)
 end

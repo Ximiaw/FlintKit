@@ -1,5 +1,9 @@
 -- 每套 HUD 单独持有控件。预检不加载 widgets，也不依赖专服没有的字体。
 local check = require("mdst.check")
+local methods = require("mdst.methods")(
+    "id title icon x y width columns interval open pages rows actions meter",
+    { page = "pages", row = "rows", action = "actions" }
+)
 local UI, Panel = {}, {}
 Panel.__index = Panel
 
@@ -174,6 +178,7 @@ function UI.adapter()
             end)
         end
     end
+    adapter.methods = methods
     return adapter
 end
 

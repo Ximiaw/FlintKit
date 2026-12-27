@@ -1,5 +1,9 @@
 -- 一个控制器对应一个拥有者，一次只激活一个房间。临时实体不会进入存档。
 local check = require("mdst.check")
+local methods = require("mdst.methods")(
+    "id radius repeatable can_enter on_fail reward rooms",
+    { room = "rooms" }
+)
 local Dungeon, Run = {}, {}
 Dungeon.__index, Run.__index = Dungeon, Run
 
@@ -292,6 +296,7 @@ function Dungeon.adapter()
             adapter.definitions[c.id] = c
         end
     end
+    adapter.methods = methods
     return adapter
 end
 

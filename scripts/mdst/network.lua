@@ -1,5 +1,9 @@
 -- 一份声明对应同一实体上的一组 netvar。引擎要求主客端创建顺序严格相同。
 local check = require("mdst.check")
+local methods = require("mdst.methods")(
+    "id namespace fields",
+    { field = "fields" }
+)
 local Network, State = {}, {}
 State.__index = State
 
@@ -233,6 +237,7 @@ function Network.adapter()
         local schema = prepare(ctx, c)
         return function() adapter.schemas[c.id] = schema end
     end
+    adapter.methods = methods
     return adapter
 end
 

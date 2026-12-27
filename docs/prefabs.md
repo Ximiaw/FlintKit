@@ -51,7 +51,10 @@ return require("mdst").export("garden_items")
 | 链式方法 | 配置字段 | 语义 |
 | --- | --- | --- |
 | `set_prefab_name(id)` | `prefab_name` | 必填。小写字母或下划线开头，后续允许数字 |
+| `set_name(name)`、`set_describe(describe)` | `name`、`describe` | 分别设置名称或描述 |
+| `set_loop(on)` | `loop` | 单独调整循环播放，放在 `set_animation` 之后 |
 | `set_info(name, describe)` | `name`、`describe` | 分别写入 `STRINGS.NAMES` 和 `STRINGS.CHARACTERS.GENERIC.DESCRIBE`，均可单独提供 |
+| `add_asset(asset)`、`add_prefab(id)`、`add_tag(tag)` | `assets`、`prefabs`、`tags` | 每次追加一项，保留模板内容 |
 | `set_assets(list)` | `assets` | 交给该 Prefab 的 Asset 数组 |
 | `set_prefabs(list)` | `prefabs` | 交给该 Prefab 的依赖 ID 数组 |
 | `set_tags(list)` | `tags` | 在两端添加的字符串标签数组 |
@@ -80,7 +83,7 @@ end)
 
 堆叠大小须使用游戏可同步的档位。组件名和资源是否真实存在仍需进游戏验证。
 
-已有完整构造函数时，可使用 `app:prefabs():new({ prefab_name = "garden_fx", fn = make_fx })`。这里的表字段 `fn` 保留旧版原生工厂语义，直接交给 Prefab，须自行创建并返回实体，处理网络和客户端分支。此模式仅使用名称、描述、资源和依赖等注册信息。不要再配置自动实体构建步骤或调用 `set_fn`。
+已有完整构造函数时，可使用 `app:prefabs():new():set_prefab_name("garden_fx"):set_factory(make_fx)` 或 `app:prefabs():new({ prefab_name = "garden_fx", fn = make_fx })`。这里的表字段 `fn` 保留旧版原生工厂语义，直接交给 Prefab，须自行创建并返回实体，处理网络和客户端分支。此模式仅使用名称、描述、资源和依赖等注册信息。不要再配置自动实体构建步骤或调用 `set_fn`。
 
 ## 联机检查
 

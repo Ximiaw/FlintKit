@@ -1,4 +1,4 @@
-# 遗迹回响 · 0.2.0 测试版
+# 遗迹回响 · 0.2.1 测试版
 
 [返回 FlintKit](../README.md) · [档案馆 Boss](relic-boss.md) · [三种天气](relic-weather.md) · [昼夜、月相与生命保护](relic-ecology.md)
 

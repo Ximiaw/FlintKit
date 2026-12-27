@@ -1,4 +1,5 @@
 local check = require("mdst.check")
+local methods = require("mdst.methods")("to namespace name guard fn")
 
 -- Direction describes the receiver. All peers install the same handlers.
 local routes = {
@@ -32,4 +33,4 @@ local function send(ctx, to, name, namespace, ...)
     return dispatch(id, ...)
 end
 
-return { prepare = prepare, send = send }
+return { methods = methods, prepare = prepare, send = send }

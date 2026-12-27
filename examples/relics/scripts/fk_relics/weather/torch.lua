@@ -28,25 +28,27 @@ local function smother(G, target)
     end)
 end
 
-return function(app, G)
-    app:add("hooks", {
-        kind = "prefab", target = "torch", side = "master",
-        fn = function(inst)
-            local lighter, weapon = inst.components.lighter, inst.components.weapon
-            if lighter then
-                local light = lighter.Light
-                lighter.Light = function(self, target, ...)
-                    if G.TheWorld.fk_regime == "frost" then return smother(G, target) end
-                    return light(self, target, ...)
-                end
+return function(app, G, chain)
+    local function hook_callback(inst)
+        local lighter, weapon = inst.components.lighter, inst.components.weapon
+        if lighter then
+            local light = lighter.Light
+            lighter.Light = function(self, target, ...)
+                if G.TheWorld.fk_regime == "frost" then return smother(G, target) end
+                return light(self, target, ...)
             end
-            if weapon and weapon.onattack then
-                local attack = weapon.onattack
-                weapon:SetOnAttack(function(item, attacker, target, ...)
-                    if G.TheWorld.fk_regime == "frost" then return smother(G, target) end
-                    return attack(item, attacker, target, ...)
-                end)
-            end
-        end,
-    })
+        end
+        if weapon and weapon.onattack then
+            local attack = weapon.onattack
+            weapon:SetOnAttack(function(item, attacker, target, ...)
+                if G.TheWorld.fk_regime == "frost" then return smother(G, target) end
+                return attack(item, attacker, target, ...)
+            end)
+        end
+    end
+    if chain then
+        app:hooks():new():set_kind("prefab"):set_target("torch"):set_side("master"):set_fn(hook_callback):finish()
+    else
+        app:add("hooks", { kind = "prefab", target = "torch", side = "master", fn = hook_callback })
+    end
 end

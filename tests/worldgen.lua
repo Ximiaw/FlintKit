@@ -67,6 +67,7 @@ end)
 
 test("worldgen: launch packaged worldgen entry and check intended patch target", function()
     local _, _, log, env = fixture()
+    env.GetModConfigData = require("tests.style")
     env.env, env.require, env.LOCKS, env.KEYS = env, require, { NONE = {} }, { TIER1 = 1 }
     env.AddTile = function(name) env.WORLD_TILES[name] = 300 end
     local file = (os.getenv("MDST_EXAMPLE") or "examples/expedition") .. "/modworldgenmain.lua"

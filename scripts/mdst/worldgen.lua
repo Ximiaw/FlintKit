@@ -1,5 +1,9 @@
 -- 一个声明描述一个群落。预检后按地皮 → 房间 → 区域 → 挂接顺序提交。
 local check = require("mdst.check")
+local methods = require("mdst.methods")(
+    "id tiles rooms tasks patches",
+    { tile = "tiles", room = "rooms", task = "tasks", patch = "patches" }
+)
 local WorldGen = {}
 local ranges = { LAND = true, OCEAN = true, NOISE = true, IMPASSABLE = true }
 
@@ -166,7 +170,7 @@ function WorldGen.adapter()
             for _, p in ipairs(c.patches) do p.add(p.target, p.fn) end
         end
     end
-    return { prepare = prepare }
+    return { methods = methods, prepare = prepare }
 end
 
 return WorldGen

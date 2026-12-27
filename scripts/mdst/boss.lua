@@ -1,5 +1,11 @@
 -- 调度使用模拟时间，技能回调可直接调用 mdst.skill 或原生接口。
 local check = require("mdst.check")
+local methods = require("mdst.methods")(
+    "id range auto_target enrage_after enrage_multiplier can_target on_phase "
+        .. "on_enrage on_victory phases skills",
+    { phase = "phases" },
+    { skill = "skills" }
+)
 local Boss, Encounter = {}, {}
 Boss.__index, Encounter.__index = Boss, Encounter
 local STEP = .25
@@ -245,6 +251,7 @@ function Boss.adapter()
             adapter.definitions[c.id] = c
         end
     end
+    adapter.methods = methods
     return adapter
 end
 

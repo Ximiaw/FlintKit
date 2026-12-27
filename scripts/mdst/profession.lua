@@ -1,5 +1,10 @@
 -- 一个职业方案共享升级曲线。转职保留等级及未用经验，属性和技能由当前职业重新推导。
 local check = require("mdst.check")
+local methods = require("mdst.methods")(
+    "id start xp roles on_change",
+    { level = "xp" },
+    { role = "roles" }
+)
 local Profession = {}
 local Career = {}
 Career.__index = Career
@@ -198,6 +203,7 @@ function Profession.adapter()
         notify(self, "attach")
         return self
     end
+    adapter.methods = methods
     return adapter
 end
 

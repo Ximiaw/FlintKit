@@ -6,7 +6,7 @@
 
 **FlintKit 是一个给《饥荒联机版》（DST）模组作者用的 Lua 框架。** 用链式调用或配置表定义角色、物品和配方。框架会先检查配置和重名，再按模块优先级注册，并将实体的公共初始化与主模拟端逻辑分开。
 
-[接入已有模组](#接入已有模组) · [星火远征](docs/expedition.md) · [共鸣训练场](docs/training.md) · [彩石工坊](#运行彩石工坊) · [档案馆试炼](#挑战棱镜长蜈) · [遗迹回响](#试玩遗迹回响) · [模块指南](#模块指南) · [架构与扩展](docs/architecture.md)
+[接入已有模组](#接入已有模组) · [两种写法](docs/api.md) · [星火远征](docs/expedition.md) · [共鸣训练场](docs/training.md) · [彩石工坊](#运行彩石工坊) · [档案馆试炼](#挑战棱镜长蜈) · [遗迹回响](#试玩遗迹回响) · [模块指南](#模块指南) · [架构与扩展](docs/architecture.md)
 
 ## 接入已有模组
 
@@ -44,7 +44,25 @@ app:finish()
 
 这里有两次 `finish()`。第一次结束配方的链式配置，返回应用。最后的 `app:finish()` 才会检查并注册全部声明。多个功能文件可以[共用同一个应用](docs/architecture.md#从声明到生成)，在入口统一提交。
 
-如果配方已经整理成表，可以直接用 `app:add("recipes", config)`。[配方指南](docs/recipes.md)展示了表写法、角色限制和拆解回收。
+### 用配置表写同一条配方
+
+下面这段可以直接替换上面的链式示例。两段只选一段，避免重复注册 `garden_rope`。
+
+```lua
+local app = require("mdst").new(env)
+app:add("recipes", {
+    name = "garden_rope",
+    ingredients = { { type = "cutgrass", amount = 2 }, { type = "twigs", amount = 1 } },
+    config = { product = "rope" },
+    description = "把草和细枝拧成绳。",
+    filters = { "REFINE" },
+})
+app:finish()
+```
+
+**五个示例都可以切换写法。** 在模组配置中把「示例 API 写法」从「配置表」改为「链式」，重新加载世界即可。两种入口共享回调、资源和存档。先看[彩石工坊](examples/workshop/modmain.lua)的完整对照，再看[训练场技能](examples/training/scripts/fk_training/player.lua)和[远征职业](examples/expedition/scripts/fk_expedition/growth.lua)。
+
+[两种 API 对照与模块方法表](docs/api.md) · [注册顺序与扩展](docs/architecture.md) · [角色配方与拆解](docs/recipes.md)
 
 ## 星火远征 · 八个冒险模块
 
@@ -126,7 +144,8 @@ app:finish()
 lua5.1 tests/run.lua                    # 全部离线测试
 lua5.1 tests/run.lua character prefabs  # 只测角色与预制件
 lua5.1 tests/run.lua expedition         # 运行远征联动测试
-make check                             # 语法、静态分析、测试和示例打包
+lua5.1 tests/run.lua builders dual     # 构建器边界与五个示例的两种声明对照
+make check                             # 语法、静态分析、测试和五个示例双模式验收
 make check LUA=lua5.4 LUAC=luac5.4      # 额外兼容性检查
 ```
 

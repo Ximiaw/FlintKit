@@ -1,5 +1,9 @@
 -- 每个任务独立绑定实体。进度、接取轮数和奖励都由主模拟端控制。
 local check = require("mdst.check")
+local methods = require("mdst.methods")(
+    "id objectives repeatable can_accept can_claim reward on_change",
+    { objective = "objectives" }
+)
 local Quest, Journal = {}, {}
 Journal.__index = Journal
 local MAX = 2147483647
@@ -216,6 +220,7 @@ function Quest.adapter()
         end
         return ctl
     end
+    adapter.methods = methods
     return adapter
 end
 

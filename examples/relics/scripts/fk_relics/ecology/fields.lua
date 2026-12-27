@@ -116,24 +116,36 @@ function fields.listen(G, player)
     player:ListenForEvent("picksomething", function(inst, data) sting(inst, data and data.object, 0.75) end)
 end
 
-function fields.register(app, G)
+function fields.register(app, G, chain)
     local function decoration(id, build, anim, size, colour, tag)
-        app:add("prefabs", {
-            prefab_name = id,
-            assets = { G.Asset("ANIM", "anim/" .. build .. ".zip") },
-            banks = build, build = build, animation = anim, loop = true,
-            tags = { "NOCLICK", tag },
-            common_postinit = function(inst)
-                inst.Transform:SetScale(size, size, size)
-                inst.AnimState:SetMultColour(colour[1], colour[2], colour[3], colour[4])
-            end,
-            master_postinit = function(inst) inst.persists = false end,
-        })
+        local assets = { G.Asset("ANIM", "anim/" .. build .. ".zip") }
+        local tags = { "NOCLICK", tag }
+        local function common_init(inst)
+            inst.Transform:SetScale(size, size, size)
+            inst.AnimState:SetMultColour(colour[1], colour[2], colour[3], colour[4])
+        end
+        local function server_init(inst) inst.persists = false end
+        if chain then
+            app:prefabs():new()
+                :set_prefab_name(id):set_assets(assets):set_bank(build):set_build(build)
+                :set_animation(anim, true):set_tags(tags):set_common_postinit(common_init)
+                :set_master_postinit(server_init):finish()
+        else
+            app:add("prefabs", {
+                prefab_name = id, assets = assets, banks = build, build = build, animation = anim, loop = true,
+                tags = tags, common_postinit = common_init, master_postinit = server_init,
+            })
+        end
     end
     decoration("fk_tangle", "trap_bramble", "idle", 1.25, { 0.5, 1, 0.6, 1 }, "fk_tangle")
     decoration("fk_thorn_flower", "flowers", "rose", 2, { 1, 0.55, 0.8, 1 }, "fk_thorn_flower")
     decoration("fk_sun_pollen", "sporecloud", "sporecloud_loop", 0.9, { 1, 0.85, 0.2, 0.6 }, "fk_pollen")
-    app:add("hooks", { kind = "player", side = "master", fn = function(inst) fields.listen(G, inst) end })
+    local function player_callback(inst) fields.listen(G, inst) end
+    if chain then
+        app:hooks():new():set_kind("player"):set_side("master"):set_fn(player_callback):finish()
+    else
+        app:add("hooks", { kind = "player", side = "master", fn = player_callback })
+    end
 end
 
 return fields

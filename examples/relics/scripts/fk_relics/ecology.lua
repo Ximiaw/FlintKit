@@ -61,75 +61,75 @@ local function fatigue(state, p, threshold)
     end
 end
 
-return function(app, G)
-    fields.register(app, G)
-    local growth = track_growth(app, G)
+return function(app, G, chain)
+    fields.register(app, G, chain)
+    local growth = track_growth(app, G, chain)
 
-    app:add("regimes", {
-        id = "day",
-        enter = function(world, state)
-            world._fk_tick = 0
-            state.fatigue = state.fatigue or {}
-            sky.hold(world, state, "day")
-        end,
-        tick = function(world, state, players)
-            sky.hold(world, state, "day")
-            local tick = update(G, world, players)
-            for _, p in ipairs(players) do
-                fatigue(state, p, G.TUNING.TOTAL_DAY_TIME / 2)
-                fields.day(G, world, p, tick)
+    local function day_enter(world, state)
+        world._fk_tick = 0
+        state.fatigue = state.fatigue or {}
+        sky.hold(world, state, "day")
+    end
+    local function day_tick(world, state, players)
+        sky.hold(world, state, "day")
+        local tick = update(G, world, players)
+        for _, p in ipairs(players) do
+            fatigue(state, p, G.TUNING.TOTAL_DAY_TIME / 2)
+            fields.day(G, world, p, tick)
+        end
+    end
+    local function day_leave(world, state)
+        leave(world)
+        sky.release(world, state)
+    end
+
+    local function night_enter(world, state)
+        world._fk_tick = 0
+        sky.hold(world, state, "night")
+    end
+    local function night_tick(world, state)
+        sky.hold(world, state, "night")
+        world._fk_tick = world._fk_tick + 1
+        growth(world._fk_tick)
+    end
+
+    local function moon_enter(world, state)
+        world._fk_tick = 0
+        sky.full(world, state)
+    end
+    local function moon_tick(world, state, players)
+        sky.full(world, state)
+        local tick = update(G, world, players)
+        for _, p in ipairs(players) do
+            if not p._fk_lunar and p.components.sanity then
+                p.components.sanity:EnableLunacy(true, MOON_KEY)
+                p._fk_lunar = true
             end
-        end,
-        leave = function(world, state)
-            leave(world)
-            sky.release(world, state)
-        end,
-    })
+            fields.moon(G, world, p, tick)
+        end
+    end
+    local function moon_leave(world, state)
+        leave(world)
+        sky.restore(world, state)
+    end
 
-    app:add("regimes", {
-        id = "night",
-        enter = function(world, state)
-            world._fk_tick = 0
-            sky.hold(world, state, "night")
-        end,
-        tick = function(world, state)
-            sky.hold(world, state, "night")
-            world._fk_tick = world._fk_tick + 1
-            growth(world._fk_tick)
-        end,
-        leave = sky.release,
-    })
+    local function life_enter(world) world._fk_tick = 0 end
+    local function life_tick(world, _, players)
+        local tick = update(G, world, players)
+        for _, p in ipairs(players) do fields.life(G, world, p, tick) end
+    end
 
-    app:add("regimes", {
-        id = "moon",
-        enter = function(world, state)
-            world._fk_tick = 0
-            sky.full(world, state)
-        end,
-        tick = function(world, state, players)
-            sky.full(world, state)
-            local tick = update(G, world, players)
-            for _, p in ipairs(players) do
-                if not p._fk_lunar and p.components.sanity then
-                    p.components.sanity:EnableLunacy(true, MOON_KEY)
-                    p._fk_lunar = true
-                end
-                fields.moon(G, world, p, tick)
-            end
-        end,
-        leave = function(world, state)
-            leave(world)
-            sky.restore(world, state)
-        end,
-    })
-
-    app:add("regimes", {
-        id = "life",
-        enter = function(world) world._fk_tick = 0 end,
-        tick = function(world, _, players)
-            local tick = update(G, world, players)
-            for _, p in ipairs(players) do fields.life(G, world, p, tick) end
-        end,
-        leave = leave,
-    })
+    if chain then
+        app:regimes():new():set_id("day"):set_enter(day_enter):set_tick(day_tick):set_leave(day_leave):finish()
+        app:regimes():new()
+            :set_id("night"):set_enter(night_enter):set_tick(night_tick):set_leave(sky.release)
+            :finish()
+        app:regimes():new():set_id("moon"):set_enter(moon_enter):set_tick(moon_tick):set_leave(moon_leave):finish()
+        app:regimes():new():set_id("life"):set_enter(life_enter):set_tick(life_tick):set_leave(leave):finish()
+    else
+        app:add("regimes", { id = "day", enter = day_enter, tick = day_tick, leave = day_leave })
+        app:add("regimes", { id = "night", enter = night_enter, tick = night_tick, leave = sky.release })
+        app:add("regimes", { id = "moon", enter = moon_enter, tick = moon_tick, leave = moon_leave })
+        app:add("regimes", { id = "life", enter = life_enter, tick = life_tick, leave = leave })
+    end
 end

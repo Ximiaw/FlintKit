@@ -21,7 +21,10 @@ local function load_mod(options, create)
                 return { name = id }
             end
         end,
-        GetModConfigData = function(key) return options[key] end,
+        GetModConfigData = function(key)
+            if key == "api_style" then return require("tests.style")(key) end
+            return options[key]
+        end,
         Prefab = function(id, fn) return { name = id, fn = fn } end,
         AddPrefabPostInit = function(id, fn) hooks[id] = fn end,
         AddComponentPostInit = function() end,
@@ -47,7 +50,7 @@ end
 test("relics: packaged mod loads all seven rules on forest master only", function()
     local info = {}
     run("modinfo", info)
-    assert(info.all_clients_require_mod and info.dst_compatible and #info.configuration_options == 3)
+    assert(info.all_clients_require_mod and info.dst_compatible and #info.configuration_options == 4)
     local G, hooks, prefabs, recipe = load_mod({})
     assert(hooks.archive_orchestrina_main and prefabs.fk_archive_segment and prefabs.fk_altar)
     assert(recipe.placer == "fk_altar_placer" and prefabs[recipe.placer])

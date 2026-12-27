@@ -1,5 +1,10 @@
 -- Per-entity save slots. Only plain data crosses the engine's OnSave boundary.
 local check = require("mdst.check")
+local methods = require("mdst.methods")(
+    "id version defaults migrations save load validate on_error protect_load",
+    nil,
+    { migration = "migrations" }
+)
 local Persistence, Slot = {}, {}
 Slot.__index = Slot
 
@@ -164,6 +169,7 @@ function Persistence.adapter()
         entries[#entries + 1] = slot
         return slot
     end
+    adapter.methods = methods
     return adapter
 end
 

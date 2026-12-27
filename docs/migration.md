@@ -2,6 +2,12 @@
 
 [回到首页](../README.md) · [应用生命周期](architecture.md)
 
+## 更新两种声明 API
+
+完整替换 `scripts/mdst.lua` 和 `scripts/mdst/`，包括新增的 `mdst/methods.lua`。旧 `app:add`、`app:module`、`:new(template)` 和 `core.application` 可继续使用。新装扩展会在空闲的同名应用字段上提供构建器入口，业务数据请放在参数表或实体上。`prefabs:set_fn` 保留主模拟端回调语义，原生工厂可用 `:set_factory(fn)`。
+
+五个示例新增 `api_style`，缺省为 `"table"`，可切换为 `"chain"`。入口只执行一条路径。切换后重载即可，角色进度、网络字段、预制件名和存档版本不变。另见[方法表和对照示例](api.md)。
+
 ## 入口与链式写法
 
 保留 `scripts/core/` 时，原有的连续链仍可运行。

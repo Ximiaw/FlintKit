@@ -1,4 +1,5 @@
 local check = require("mdst.check")
+local methods = require("mdst.methods")("kind side target fn")
 
 local targeted = {
     prefab = "AddPrefabPostInit", component = "AddComponentPostInit",
@@ -35,4 +36,4 @@ local function prepare(ctx, c)
     end
 end
 
-return { prepare = prepare }
+return { methods = methods, prepare = prepare }

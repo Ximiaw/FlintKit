@@ -1,5 +1,10 @@
 -- 每个装备方案按穿戴者保存成长。实体背包槽与逻辑槽共用同一套属性计算。
 local check = require("mdst.check")
+local methods = require("mdst.methods")(
+    "id items sets gems affixes pay on_change",
+    nil,
+    { item = "items", set = "sets", gem = "gems", affix = "affixes" }
+)
 local Equipment = {}
 local Gear = {}
 Gear.__index = Gear
@@ -296,6 +301,7 @@ function Equipment.adapter()
         notify(self, "attach")
         return self
     end
+    adapter.methods = methods
     return adapter
 end
 

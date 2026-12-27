@@ -7,7 +7,8 @@ if root == "." then
 end
 local test = require("tests.test")
 local suites = #arg > 0 and arg or {
-    "application", "modules", "prefabs", "character", "recipes", "example", "docs", "chain", "regimes",
+    "application", "builders", "dual", "modules", "prefabs", "character", "recipes", "example", "docs",
+    "chain", "regimes",
     "persistence", "network", "combat", "buff", "skill", "boss", "training",
     "equipment", "profession", "quest", "economy", "ai", "dungeon", "ui", "worldgen", "expedition",
     "archive", "relic_boss", "relic_weather", "relic_ecology", "relics",

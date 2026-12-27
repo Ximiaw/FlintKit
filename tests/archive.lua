@@ -31,7 +31,10 @@ test("archive: standalone mod registers the encounter and amulet without any alt
         },
         Prefab = function(id, fn) return { name = id, fn = fn } end,
         AddPrefabPostInit = function(id, fn) hooks[id] = fn end,
-        GetModConfigData = function(key) assert(key == "hints") return false end,
+        GetModConfigData = function(key)
+            if key == "hints" then return false end
+            return require("tests.style")(key)
+        end,
     }
     env.env = env
     run("modmain", env)

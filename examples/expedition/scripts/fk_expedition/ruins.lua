@@ -1,19 +1,31 @@
 -- 挑战只有一个拥有者。守卫使用原版动画，独立血量，无碰撞、掉落或原生仇恨。
-local function create_guard(app)
-    app:add("prefabs", {
-        prefab_name = "fk_ruin_guard", name = "星火守卫", describe = "金光亮起时防御会变强。",
-        banks = "knight", build = "knight_build", animation = "idle_loop", loop = true,
-        prefabs = { "knight", "bishop" }, tags = { "notarget", "NOBLOCK", "NOCLICK" },
-        component = { "health" },
-        common_postinit = function(inst)
-            inst.Transform:SetFourFaced()
-            inst.AnimState:SetLightOverride(.6)
-        end,
-        master_postinit = function(inst)
-            inst.persists = false
-            inst.components.health.nofadeout = true
-        end,
-    })
+local function create_guard(app, chain)
+    local prefabs = { "knight", "bishop" }
+    local tags = { "notarget", "NOBLOCK", "NOCLICK" }
+    local components = { "health" }
+    local function common_init(inst)
+        inst.Transform:SetFourFaced()
+        inst.AnimState:SetLightOverride(.6)
+    end
+    local function server_init(inst)
+        inst.persists = false
+        inst.components.health.nofadeout = true
+    end
+
+    if chain then
+        app:prefabs():new()
+            :set_prefab_name("fk_ruin_guard"):set_name("星火守卫")
+            :set_describe("金光亮起时防御会变强。"):set_bank("knight"):set_build("knight_build")
+            :set_animation("idle_loop", true):set_prefabs(prefabs):set_tags(tags):set_component(components)
+            :set_common_postinit(common_init):set_master_postinit(server_init):finish()
+    else
+        app:add("prefabs", {
+            prefab_name = "fk_ruin_guard", name = "星火守卫", describe = "金光亮起时防御会变强。",
+            banks = "knight", build = "knight_build", animation = "idle_loop", loop = true, prefabs = prefabs,
+            tags = tags, component = components, common_postinit = common_init, master_postinit = server_init,
+        })
+    end
+
 end
 
 local function posture(inst, ward)
@@ -36,28 +48,36 @@ local function watch(inst, target)
     return true
 end
 
-local function behavior(app)
-    app:add("ai", {
-        id = "fk_watch", range = 18, initial = "watch",
-        candidates = function(inst) return { inst.fk_owner } end,
-        states = {
-            watch = {
-                enter = function(inst) posture(inst, false) end,
-                tree = { kind = "sequence", children = {
-                    { kind = "action", fn = watch },
-                    { kind = "wait", seconds = 3 },
-                    { kind = "transition", to = "ward" },
-                } },
-            },
-            ward = {
-                enter = function(inst) posture(inst, true) end,
-                tree = { kind = "sequence", children = {
-                    { kind = "wait", seconds = 1.25 },
-                    { kind = "transition", to = "watch" },
-                } },
-            },
+local function behavior(app, chain)
+    local function candidates(inst) return { inst.fk_owner } end
+    local states = {
+        watch = {
+            enter = function(inst) posture(inst, false) end,
+            tree = { kind = "sequence", children = {
+                { kind = "action", fn = watch },
+                { kind = "wait", seconds = 3 },
+                { kind = "transition", to = "ward" },
+            } },
         },
-    })
+        ward = {
+            enter = function(inst) posture(inst, true) end,
+            tree = { kind = "sequence", children = {
+                { kind = "wait", seconds = 1.25 },
+                { kind = "transition", to = "watch" },
+            } },
+        },
+    }
+
+    if chain then
+        app:ai():new()
+            :set_id("fk_watch"):set_range(18):set_initial("watch"):set_candidates(candidates)
+            :set_states(states):finish()
+    else
+        app:add("ai", {
+            id = "fk_watch", range = 18, initial = "watch", candidates = candidates, states = states,
+        })
+    end
+
 end
 
 local function spawn_point(G, run)
@@ -116,19 +136,27 @@ local function enterable(G, player)
         and not world.Map:GetPlatformAtPoint(x, 0, z)
 end
 
-return function(app, kit, G)
-    create_guard(app)
-    behavior(app)
-    app:add("combat", {
-        id = "fk_ruin_strike", damage = 32, element = "spark",
-        guard = function(player, target) return target.fk_owner == player end,
-    })
-    app:add("dungeon", {
-        id = "fk_ruins", repeatable = true, radius = 12,
-        can_enter = function(player) return enterable(G, player) end,
-        rooms = { room(G, kit, "knight", 80), room(G, kit, "bishop", 120) },
-        reward = function(player) player:PushEvent("fk_cleared") end,
-    })
+return function(app, kit, G, chain)
+    create_guard(app, chain)
+    behavior(app, chain)
+    local function owns_guard(player, target) return target.fk_owner == player end
+
+    local function dungeon_can_enter(player) return enterable(G, player) end
+    local dungeon_rooms = { room(G, kit, "knight", 80), room(G, kit, "bishop", 120) }
+    local function dungeon_reward(player) player:PushEvent("fk_cleared") end
+
+    if chain then
+        app:combat():new():set_id("fk_ruin_strike"):set_damage(32):set_element("spark"):set_guard(owns_guard):finish()
+        app:dungeon():new()
+            :set_id("fk_ruins"):set_repeatable(true):set_radius(12):set_can_enter(dungeon_can_enter)
+            :set_rooms(dungeon_rooms):set_reward(dungeon_reward):finish()
+    else
+        app:add("combat", { id = "fk_ruin_strike", damage = 32, element = "spark", guard = owns_guard })
+        app:add("dungeon", {
+            id = "fk_ruins", repeatable = true, radius = 12, can_enter = dungeon_can_enter, rooms = dungeon_rooms,
+            reward = dungeon_reward,
+        })
+    end
 
     local function session(player)
         if not player.fk_ruins then player.fk_ruins = kit.dungeon:attach(player, "fk_ruins") end

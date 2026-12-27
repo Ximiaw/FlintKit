@@ -24,6 +24,11 @@
 - 新接口同步更新中文文档和示例，行为变化写到 [迁移说明](docs/migration.md)。README 的入门示例及架构文档的扩展示例由测试直接执行。
 - 使用聚焦的 Git 提交。远程推送仅通过 Git 完成，保持历史可追溯。分发框架和示例时保留 MIT 许可。
 
+## 两种声明写法
+
+- 五个示例都用 `api_style` 切换链式与配置表，只注册一次。业务回调和复杂配置在两条路径之间共享。`examples/archive/` 使用 `examples/relics/` 的长蜈代码。
+- 模块新增字段时同步检查 `adapter.methods`、[API 对照](docs/api.md)和对应示例。运行 `lua5.1 tests/run.lua builders dual` 比对两种入口，`make check` 会在两种模式下分别加载五个成品包。
+
 ## 冒险示例
 
 - `scripts/mdst/adventure.lua` 按需安装七个运行时模块。`worldgen` 在独立的 `modworldgenmain.lua` 应用注册。客户端只读取网络字段，服务端从玩家状态推导目标、花费和奖励。

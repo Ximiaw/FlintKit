@@ -6,7 +6,7 @@ ARCHIVE := dist/fk_archive_trial
 TRAINING := dist/fk_training
 EXPEDITION := dist/fk_expedition
 
-.PHONY: check syntax test lint example relics archive training expedition smoke
+.PHONY: check syntax test lint example relics archive training expedition smoke smoke-style
 
 check: syntax lint test smoke
 
@@ -51,6 +51,12 @@ expedition:
 	cp LICENSE $(EXPEDITION)/
 
 smoke: example relics archive training expedition
+	$(MAKE) smoke-style STYLE=table
+	$(MAKE) smoke-style STYLE=chain
+
+smoke-style: STYLE ?= table
+smoke-style: export MDST_API_STYLE = $(STYLE)
+smoke-style:
 	MDST_EXAMPLE=$(EXAMPLE) $(LUA) tests/run.lua example
 	MDST_EXAMPLE=$(RELICS) $(LUA) tests/run.lua relics
 	MDST_EXAMPLE=$(ARCHIVE) $(LUA) tests/run.lua archive chain relic_boss

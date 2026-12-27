@@ -9,22 +9,30 @@ local function temporary(inst)
     inst.persists = false
 end
 
-function View.register(app, G)
+function View.register(app, G, chain)
     local function fx(suffix, dependency, bank, build, animation, ground)
-        app:add("prefabs", {
-            prefab_name = "fk_archive_" .. suffix, prefabs = { dependency },
-            banks = bank, build = build, animation = animation, loop = true,
-            tags = { "FX", "NOCLICK", "NOBLOCK" },
-            common_postinit = function(inst)
-                if ground then
-                    inst.AnimState:SetOrientation(G.ANIM_ORIENTATION.OnGround)
-                    inst.AnimState:SetLayer(G.LAYER_WORLD_BACKGROUND)
-                    inst.AnimState:SetSortOrder(5)
-                end
-                inst.AnimState:SetLightOverride(.85)
-            end,
-            master_postinit = temporary,
-        })
+        local effect_prefabs = { dependency }
+        local effect_tags = { "FX", "NOCLICK", "NOBLOCK" }
+        local function effect_common_init(inst)
+            if ground then
+                inst.AnimState:SetOrientation(G.ANIM_ORIENTATION.OnGround)
+                inst.AnimState:SetLayer(G.LAYER_WORLD_BACKGROUND)
+                inst.AnimState:SetSortOrder(5)
+            end
+            inst.AnimState:SetLightOverride(.85)
+        end
+        if chain then
+            app:prefabs():new()
+                :set_prefab_name("fk_archive_" .. suffix):set_prefabs(effect_prefabs):set_bank(bank)
+                :set_build(build):set_animation(animation, true):set_tags(effect_tags)
+                :set_common_postinit(effect_common_init):set_master_postinit(temporary):finish()
+        else
+            app:add("prefabs", {
+                prefab_name = "fk_archive_" .. suffix, prefabs = effect_prefabs, banks = bank, build = build,
+                animation = animation, loop = true, tags = effect_tags, common_postinit = effect_common_init,
+                master_postinit = temporary,
+            })
+        end
     end
     fx("jewel", "redgem", "gems", "gems", "redgem_idle")
     fx("hollow", "tentacle_pillar_hole", "tentaclepillar", "tentacle_pillar", "idle_hole")
@@ -33,30 +41,40 @@ function View.register(app, G)
     fx("spark", "alterguardian_laser", "alterguardian_laser_hits_sparks",
         "alterguardian_laser_hit_sparks_fx", "hit_1")
 
-    app:add("prefabs", {
-        prefab_name = "fk_archive_segment", name = "棱镜长蜈", describe = "击碎一节，让同色的宝石靠在一起。",
-        prefabs = {
-            "shadowthrall_centipede_body", "fk_archive_jewel", "deer_ice_burst", "deer_fire_burst",
-            "groundpoundring_fx", "collapse_small",
-        },
-        banks = "shadow_thrall_centipede_body", build = "shadow_thrall_centipede_head",
-        animation = "idle", loop = true,
-        tags = { "monster", "hostile", "mech", "fk_archive_segment" },
-        common_postinit = function(inst)
-            inst.Transform:SetEightFaced()
-            inst.Transform:SetScale(.75, .75, .75)
-            G.MakeObstaclePhysics(inst, .64)
-        end,
-        component = {
-            "inspectable",
-            { name = "health", init = function(health)
-                health:SetMaxHealth(500)
-                health.nofadeout = true
-            end },
-            "combat",
-        },
-        master_postinit = temporary,
-    })
+    local segment_describe = "击碎一节，让同色的宝石靠在一起。"
+    local segment_prefabs = {
+        "shadowthrall_centipede_body", "fk_archive_jewel", "deer_ice_burst", "deer_fire_burst",
+        "groundpoundring_fx", "collapse_small",
+    }
+    local segment_tags = { "monster", "hostile", "mech", "fk_archive_segment" }
+    local function segment_common_init(inst)
+        inst.Transform:SetEightFaced()
+        inst.Transform:SetScale(.75, .75, .75)
+        G.MakeObstaclePhysics(inst, .64)
+    end
+    local segment_components = {
+        "inspectable",
+        { name = "health", init = function(health)
+            health:SetMaxHealth(500)
+            health.nofadeout = true
+        end },
+        "combat",
+    }
+    if chain then
+        app:prefabs():new()
+            :set_prefab_name("fk_archive_segment"):set_name("棱镜长蜈")
+            :set_describe(segment_describe):set_prefabs(segment_prefabs):set_bank("shadow_thrall_centipede_body")
+            :set_build("shadow_thrall_centipede_head"):set_animation("idle", true):set_tags(segment_tags)
+            :set_common_postinit(segment_common_init):set_component(segment_components)
+            :set_master_postinit(temporary):finish()
+    else
+        app:add("prefabs", {
+            prefab_name = "fk_archive_segment", name = "棱镜长蜈", describe = segment_describe,
+            prefabs = segment_prefabs, banks = "shadow_thrall_centipede_body",
+            build = "shadow_thrall_centipede_head", animation = "idle", loop = true, tags = segment_tags,
+            common_postinit = segment_common_init, component = segment_components, master_postinit = temporary,
+        })
+    end
 end
 
 local function place(G, name, x, z, scale)
