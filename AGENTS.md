@@ -26,8 +26,8 @@
 
 ## 两种声明写法
 
-- 六个示例都用 `api_style` 切换链式与配置表，只注册一次。业务回调和复杂配置在两条路径之间共享。`examples/archive/` 使用 `examples/relics/` 的长蜈代码。
-- 模块新增字段时同步检查 `adapter.methods`、[API 对照](docs/api.md)和对应示例。运行 `lua5.1 tests/run.lua builders dual` 比对两种入口，`make check` 会在两种模式下分别加载六个成品包。
+- 七个示例都用 `api_style` 切换链式与配置表，只注册一次。业务回调和复杂配置在两条路径之间共享。`examples/archive/` 使用 `examples/relics/` 的长蜈代码。
+- 模块新增字段时同步检查 `adapter.methods`、[API 对照](docs/api.md)和对应示例。运行 `lua5.1 tests/run.lua builders dual` 比对两种入口，`make check` 会在两种模式下分别加载七个成品包。
 
 ## 冒险示例
 
@@ -41,6 +41,6 @@
 
 ## 命令行工具
 
-- `tools/flint.py` 只依赖 Python 标准库。`make test-tools` 从源码生成命名隔离的六个 ZIP，解压后双模式验收，同时测试脚手架。使用 `python3 -B` 可避免生成字节码缓存。
+- `tools/flint.py` 只依赖 Python 标准库。`make test-tools` 从源码生成命名隔离的七个 ZIP，解压后双模式验收，同时测试脚手架。使用 `python3 -B` 可避免生成字节码缓存。
 - 为保证框架内和仓库示例的模块路径可以在发布包中被隔离，引用框架时使用 `require("mdst")` 或 `require("mdst.xxx")` 格式。脚手架生成的作者项目已使用独有前缀，工具不会改写作者代码。
-- 新增模块时同步更新 `tools/hints.lua` 的覆盖检查。配置表顶层字段和 `set_` 后缀不一致时在适配器提供 `config_fields`。所有示例的两种入口都经过 `mdst.audit`，编辑器元数据与字段检查共用相同的配置字段来源。
+- 用 `lua5.1 tools/api.lua 模块名` 核对当前字段和安装方式。新增模块时同步更新 `tools/catalog.lua` 的覆盖检查和文档映射，运行 `lua5.1 tests/run.lua catalog`。配置表顶层字段和 `set_` 后缀不一致时在适配器提供 `config_fields`。所有示例的两种入口都经过 `mdst.audit`，编辑器元数据与字段检查共用相同的配置字段来源。

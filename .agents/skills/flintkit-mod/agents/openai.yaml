@@ -1,0 +1,4 @@
+interface:
+  display_name: "FlintKit 模组开发"
+  short_description: "使用 FlintKit 两种声明 API 开发、检查和打包饥荒联机版模组"
+  default_prompt: "用 $flintkit-mod 给现有 FlintKit 项目添加一条配方，沿用现有写法并验证打包结果。"

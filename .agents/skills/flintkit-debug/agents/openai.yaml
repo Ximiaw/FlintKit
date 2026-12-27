@@ -1,0 +1,4 @@
+interface:
+  display_name: "FlintKit 排错与验收"
+  short_description: "定位 FlintKit 声明、联机和存档问题，选择回归测试并说明验证边界"
+  default_prompt: "用 $flintkit-debug 排查 FlintKit 模组重连后面板数值异常，给出复现步骤和验证证据。"

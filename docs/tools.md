@@ -37,6 +37,22 @@ python3 tools/flint.py pack projects/pine_camp
 
 `make beacon` 等原有目标仍生成与教程路径一致的普通目录，适合对照源码调试。分发时优先用独立 ZIP。`make test-tools` 会在临时目录检验重复构建、损坏源码、符号链接、两个脚手架项目共存，以及七个 ZIP 解压后的两种 API。CI 的 `FlintKit-Demos` 附件包含七个 ZIP，先解开外层，再按需解压模组。
 
+## 本地 API 查询
+
+在 FlintKit 根目录用 Lua 5.1 或 5.4 查询，不需要启动游戏或先生成 LuaLS 文件。
+
+```sh
+lua5.1 tools/api.lua
+lua5.1 tools/api.lua action
+lua5.1 tools/api.lua worldgen
+```
+
+无参数时列出模块、安装方式及参考文档。给定一个准确的模块名时，显示入口文件、注册优先级、安装示例、配置表顶层字段、链式方法、文档与实现路径。未知模块或多余参数会返回非零退出码。命令和 LuaLS 生成器共用[模块目录](../tools/catalog.lua)，读取当前检出的框架版本，不加载待开发的模组，也不执行游戏注册。
+
+例如 `action` 属于 `mdst.gameplay`，配置字段 `invalid_hold_action` 对应 `:set_invalid_hold_action(true)`。`worldgen` 则在 `modworldgenmain.lua` 的应用上单独安装。输出按手工接入的 `mdst` 路径展示，脚手架项目应替换为自己的框架前缀。已安装的模块无需重复安装。
+
+给 AI 排查旧版独立包时，同时提供对应的源码版本与模组入口。查询结果只覆盖框架自带模块，嵌套配置、回调签名和自定义 `app:use` 扩展需查看对应实现。项目级 Skill 的入口见[AI 辅助开发](../README.md#ai-辅助开发)。
+
 ## 配置字段检查
 
 脚手架在 `app:finish()` 之前调用 `require("pine_camp_kit.audit").check(app)`。手工安装的模组可以在应用仍处于 `open` 状态时加入下列代码。
