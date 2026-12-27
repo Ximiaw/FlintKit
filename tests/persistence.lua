@@ -119,3 +119,17 @@ test("persistence: rejects cycles, nonfinite numbers, engine objects and invalid
         test.raises("unknown persistence", function() slots:attach(entity(), "a") end)
     end
 end)
+
+test("persistence: protected load preserves unreadable records and allows recovery", function()
+    local function apply(_, data) assert(data.valid, "damaged gear") end
+    local seen
+    local slots = setup({ id = "guarded", protect_load = true, load = apply,
+        on_error = function(_, err) seen = err end }, { id = "legacy", load = apply })
+    local p = entity()
+    local s = slots:attach(p, "guarded")
+    local bad = { version = 1, data = { valid = false } }
+    assert(not s:load(bad) and s.blocked and s:save() == bad and seen:find("damaged gear"))
+    assert(s:load({ version = 1, data = { valid = true } }) and not s.blocked and s:save().data.valid)
+    test.raises("damaged gear", function() slots:attach(p, "legacy"):load(bad) end)
+    test.raises("protect_load", function() setup({ id = "bad", protect_load = 1 }) end)
+end)
