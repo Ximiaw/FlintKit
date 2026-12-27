@@ -30,16 +30,15 @@ local function prepare(ctx, c)
         check.number(c.index, "index", 1)
         assert(c.index % 1 == 0, "index must be an integer")
     end
+    local write
     if c.title ~= nil then
         check.string(c.title, "title")
-        ctx:need("STRINGS")
+        write = ctx:text({ "UI", "CRAFTING_FILTERS", name }, c.title)
     end
 
-    local add = ctx:need("AddRecipeFilter")
+    local add = ctx:api("AddRecipeFilter")
     return function()
-        if c.title ~= nil then
-            ctx:strings({ "UI", "CRAFTING_FILTERS", name }, c.title)
-        end
+        if write then write() end
         -- AddRecipeFilter mutates its input, including the recipe index.
         add({
             name = name,

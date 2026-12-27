@@ -13,7 +13,7 @@ local global = {
 local function prepare(ctx, c)
     local kind = check.string(c.kind, "kind")
     local api = assert(targeted[kind] or global[kind], "unknown hook " .. kind)
-    local add = ctx:need(api)
+    local add = ctx:api(api)
     local fn = check.type(c.fn, "function", "fn")
     if targeted[kind] then
         check.string(c.target, "target")

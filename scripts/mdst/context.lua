@@ -7,7 +7,7 @@ function Context.new(env, args)
     if global ~= nil then check.type(global, "table", "env.GLOBAL") end
     return setmetatable({
         env = env, global = global or env, args = args,
-        claimed = {}, maps = {},
+        claimed = {}, maps = {}, paths = {},
     }, Context)
 end
 
@@ -24,6 +24,15 @@ function Context:need(name)
     return value
 end
 
+-- Class constructors such as Prefab and Ingredient are callable tables.
+function Context:api(name)
+    local value = self:need(name)
+    if type(value) == "function" then return value end
+    local mt = getmetatable(value)
+    assert(type(mt) == "table" and type(mt.__call) == "function", name .. " must be callable")
+    return value
+end
+
 function Context:module(name)
     return (self:get("require") or require)(name)
 end
@@ -36,17 +45,35 @@ function Context:claim(kind, id)
 end
 
 function Context:registrar()
-    return self.collect or self:need("RegisterPrefabs")
+    return self.collect or self:api("RegisterPrefabs")
 end
 
-function Context:strings(path, text)
-    local node = self:need("STRINGS")
-    for i = 1, #path - 1 do
-        local key = path[i]
-        if node[key] == nil then node[key] = {} end
-        node = check.type(node[key], "table", "STRINGS." .. table.concat(path, ".", 1, i))
+-- Reserve paths during preflight, including names emitted by other adapters.
+function Context:text(path, text)
+    local node = check.type(self:need("STRINGS"), "table", "STRINGS")
+    check.type(text, "string", "text")
+    assert(#path > 0, "empty STRINGS path")
+    for i, key in ipairs(path) do
+        local id = table.concat(path, "\0", 1, i)
+        local leaf = i == #path
+        if self.paths[id] then
+            assert(not leaf and self.paths[id] == "branch", "conflicting STRINGS path " .. key)
+        end
+        self.paths[id] = leaf and "leaf" or "branch"
+        node = node and node[key]
+        if node ~= nil then
+            assert(leaf ~= (type(node) == "table"), "incompatible STRINGS path " .. key)
+        end
     end
-    node[path[#path]] = text
+    return function()
+        local parent = self:need("STRINGS")
+        for i = 1, #path - 1 do
+            local key = path[i]
+            if parent[key] == nil then parent[key] = {} end
+            parent = parent[key]
+        end
+        parent[path[#path]] = text
+    end
 end
 
 function Context:assets(list)

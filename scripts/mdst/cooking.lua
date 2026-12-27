@@ -1,7 +1,7 @@
 local check = require("mdst.check")
 
 local function prepare_ingredient(ctx, c)
-    local add = ctx:need("AddIngredientValues")
+    local add = ctx:api("AddIngredientValues")
     check.list(c.names, "names")
     assert(#c.names > 0, "ingredient needs names")
     for _, name in ipairs(c.names) do ctx:claim("ingredient", check.id(name, "ingredient")) end
@@ -23,7 +23,7 @@ local function prepare(ctx, c)
     for _, field in ipairs({ "priority", "weight", "cooktime", "health", "hunger", "sanity", "perishtime" }) do
         if recipe[field] ~= nil then check.number(recipe[field], "recipe." .. field) end
     end
-    local add = ctx:need("AddCookerRecipe")
+    local add = ctx:api("AddCookerRecipe")
     local cookers = c.cookers
     if cookers == nil then cookers = { "cookpot" } end
     check.list(cookers, "cookers")

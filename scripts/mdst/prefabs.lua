@@ -143,9 +143,9 @@ local function constructor(ctx, c)
     if c.inventory_item or c.equippable then
         assert(c.transform ~= false, "inventory items require transform")
         assert(c.inventory_item ~= false, "equippable requires inventory_item")
-        physics = ctx:need("MakeInventoryPhysics")
+        physics = ctx:api("MakeInventoryPhysics")
     end
-    local create = ctx:need("CreateEntity")
+    local create = ctx:api("CreateEntity")
     return function()
         local inst = create()
         local entity = inst.entity
@@ -180,7 +180,9 @@ local function prepare(ctx, c)
     ctx:claim("prefab", id)
     if c.name ~= nil then check.string(c.name, "name") end
     if c.describe ~= nil then check.string(c.describe, "describe") end
-    if c.name or c.describe then ctx:need("STRINGS") end
+    local string_key = string.upper(id)
+    local name = c.name and ctx:text({ "NAMES", string_key }, c.name)
+    local description = c.describe and ctx:text({ "CHARACTERS", "GENERIC", "DESCRIBE", string_key }, c.describe)
     if c.assets ~= nil then check.list(c.assets, "assets") end
     if c.prefabs ~= nil then
         for i, prefab in ipairs(check.list(c.prefabs, "prefabs")) do
@@ -188,7 +190,7 @@ local function prepare(ctx, c)
         end
     end
 
-    local prefab = ctx:need("Prefab")
+    local prefab = ctx:api("Prefab")
     local register = ctx:registrar()
     local factory = c.fn
     if factory ~= nil then
@@ -202,9 +204,8 @@ local function prepare(ctx, c)
     end
 
     return function()
-        local key = string.upper(id)
-        if c.name then ctx:strings({ "NAMES", key }, c.name) end
-        if c.describe then ctx:strings({ "CHARACTERS", "GENERIC", "DESCRIBE", key }, c.describe) end
+        if name then name() end
+        if description then description() end
         register(prefab(id, factory, c.assets, c.prefabs))
     end
 end

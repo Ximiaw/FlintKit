@@ -121,3 +121,16 @@ test("cooking keeps each cooker independent and preserves ingredient flags", fun
         mdst.new(env):add("cooking", { recipe = dish }):add("cooking", { recipe = dish }):finish()
     end)
 end)
+
+test("preflight catches conflicting adapter text and invalid callable APIs", function()
+    local env = { STRINGS = {}, AddRecipeFilter = true }
+    local filter = { name = "demo", title = "Work", atlas = "demo.xml", image = "demo.tex" }
+    test.raises("AddRecipeFilter must be callable", function()
+        mdst.new(env):add("filters", filter):finish()
+    end)
+    env.AddRecipeFilter = function() error("unexpected registration") end
+    local app = mdst.new(env):add("filters", filter)
+    app:add("strings", { path = { "UI", "CRAFTING_FILTERS", "DEMO" }, text = "覆写" })
+    test.raises("conflicting STRINGS", function() app:finish() end)
+    assert(not next(env.STRINGS))
+end)

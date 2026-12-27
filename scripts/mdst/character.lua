@@ -33,7 +33,7 @@ local function validate(ctx, c)
     if c.player_assets ~= nil then check.list(c.player_assets, "player_assets") end
     if c.mini_map_icon ~= nil then
         check.string(c.mini_map_icon, "mini_map_icon")
-        ctx:need("AddMinimapAtlas")
+        ctx:api("AddMinimapAtlas")
     end
     if c.icon ~= nil then check.string(c.icon, "icon") end
     if c.ghost_speed_mul ~= nil then check.number(c.ghost_speed_mul, "ghost_speed_mul", 0) end
@@ -71,13 +71,12 @@ end
 
 local function prepare(ctx, c)
     validate(ctx, c)
-    check.type(ctx:need("STRINGS"), "table", "STRINGS")
     local tuning = check.type(ctx:need("TUNING"), "table", "TUNING")
     local status = status_for(c, tuning)
     local prefabs, register_items, apply_items = prepare_items(ctx, c, tuning)
     local register_skin = prepare_skin(ctx, c)
     local register = ctx:registrar()
-    local add_character = ctx:need("AddModCharacter")
+    local add_character = ctx:api("AddModCharacter")
     local make_player = check.type(ctx:module("prefabs/player_common"), "function", "prefabs/player_common")
 
     local function common(inst)
@@ -100,14 +99,17 @@ local function prepare(ctx, c)
         if c.player_master_postinit then c.player_master_postinit(inst, c, ctx.args) end
     end
 
+    local id, display = c.name:upper(), c.monicker or c.name
+    local labels = {
+        ctx:text({ "NAMES", id }, display),
+        ctx:text({ "CHARACTER_NAMES", c.name }, display),
+    }
+    for key, value in pairs(c.profile or {}) do
+        labels[#labels + 1] = ctx:text({ profile_keys[key], c.name }, value)
+    end
+
     return function()
-        local id = c.name:upper()
-        local display = c.monicker or c.name
-        ctx:strings({ "NAMES", id }, display)
-        ctx:strings({ "CHARACTER_NAMES", c.name }, display)
-        for key, value in pairs(c.profile or {}) do
-            ctx:strings({ profile_keys[key], c.name }, value)
-        end
+        for _, write in ipairs(labels) do write() end
         for key, value in pairs(status) do tuning[id .. "_" .. key:upper()] = value end
         register_items()
         if c.assets then ctx:assets(c.assets) end

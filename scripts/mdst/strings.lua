@@ -15,21 +15,7 @@ local function prepare(ctx, c)
             if locale == ctx.args.locale then text = translation end
         end
     end
-    local node = check.type(ctx:need("STRINGS"), "table", "STRINGS")
-    for i, key in ipairs(path) do
-        local id = table.concat(path, "\0", 1, i)
-        local leaf = i == #path
-        ctx.paths = ctx.paths or {}
-        if ctx.paths[id] then
-            assert(not leaf and ctx.paths[id] == "branch", "conflicting STRINGS path " .. key)
-        end
-        ctx.paths[id] = leaf and "leaf" or "branch"
-        node = node and node[key]
-        if node ~= nil then
-            assert(leaf ~= (type(node) == "table"), "incompatible STRINGS path " .. key)
-        end
-    end
-    return function() ctx:strings(path, text) end
+    return ctx:text(path, text)
 end
 
 return { prepare = prepare }

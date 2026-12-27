@@ -21,13 +21,13 @@ local function prepare(ctx, c)
             if c.guard(...) then return c.fn(...) end
         end
     end
-    local add = ctx:need(route[1])
+    local add = ctx:api(route[1])
     return function() add(namespace, name, handler) end
 end
 
 local function send(ctx, to, name, namespace, ...)
     local route = assert(routes[to], "invalid RPC receiver")
-    local get, dispatch = ctx:need(route[2]), ctx:need(route[3])
+    local get, dispatch = ctx:api(route[2]), ctx:api(route[3])
     local id = assert(get(namespace or ctx:need("modname"), name), "unknown RPC " .. name)
     return dispatch(id, ...)
 end

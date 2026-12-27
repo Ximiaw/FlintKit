@@ -22,7 +22,7 @@ local function prepare(ctx, c)
     if c.skin == false then return nil end
     local id = c.name .. "_none"
     ctx:claim("prefab", id)
-    local create = ctx:need("CreatePrefabSkin")
+    local create = ctx:api("CreatePrefabSkin")
 
     local info = {}
     if c.skin ~= nil then

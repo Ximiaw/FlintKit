@@ -39,7 +39,7 @@ local function ingredients_for(ctx, items)
             if item.atlas ~= nil then check.string(item.atlas, field .. ".atlas") end
             if item.image ~= nil then check.string(item.image, field .. ".image") end
             if item.deconstruct ~= nil then check.type(item.deconstruct, "boolean", field .. ".deconstruct") end
-            Ingredient = Ingredient or ctx:need("Ingredient")
+            Ingredient = Ingredient or ctx:api("Ingredient")
             result[i] = Ingredient(item.type, item.amount, item.atlas, item.deconstruct, item.image)
         end
     end
@@ -75,7 +75,7 @@ local function prepare(ctx, c)
     if kind == "deconstruct" then
         assert(c.tech == nil and c.config == nil and c.filters == nil and c.description == nil,
             "deconstruct accepts only name and ingredients")
-        local add = ctx:need("AddDeconstructRecipe")
+        local add = ctx:api("AddDeconstructRecipe")
         return function()
             add(name, items)
         end
@@ -101,19 +101,18 @@ local function prepare(ctx, c)
     if kind == "character" then
         assert(config.builder_tag or config.builder_skill, "character recipe requires builder_tag or builder_skill")
     end
+    local write
     if c.description ~= nil then
         check.string(c.description, "description")
         assert(config.description == nil, "choose either description or config.description")
-        ctx:need("STRINGS")
+        write = ctx:text({ "RECIPE_DESC", name:upper() }, c.description)
         -- The UI otherwise looks up the product, which may belong to a different recipe.
         config.description = name
     end
 
-    local add = ctx:need(kind == "character" and "AddCharacterRecipe" or "AddRecipe2")
+    local add = ctx:api(kind == "character" and "AddCharacterRecipe" or "AddRecipe2")
     return function()
-        if c.description ~= nil then
-            ctx:strings({ "RECIPE_DESC", name:upper() }, c.description)
-        end
+        if write then write() end
         add(name, items, tech, config, filters)
     end
 end

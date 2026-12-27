@@ -1,6 +1,6 @@
 -- The engine loads scripts/prefabs/<file>.lua AFTER all modmain files.
 -- Only finished bundles cross that boundary. The loader consumes each once.
-local unpack_values = unpack or table.unpack
+local unpack_values = unpack or rawget(table, "unpack")
 local pending = {}
 local Bundle = {}
 
