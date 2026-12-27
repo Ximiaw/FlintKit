@@ -9,30 +9,44 @@ local function spend(player)
     return false, "星砂不足"
 end
 
-return function(app, kit, G)
-    app:add("equipment", {
-        id = "expedition", pay = spend, on_change = power,
-        affixes = { keen = { power = 1 } },
-        gems = { spark = { power = 2 } },
-        sets = { dawn = { [2] = { power = 1 } } },
-        items = {
-            blade = {
-                slot = "weapon", stats = { power = 3 }, set = "dawn", affixes = { "keen" },
-                max_level = 3, growth = { power = 2 }, sockets = 2,
-            },
-            cloak = { slot = "mantle", stats = { power = 1 }, set = "dawn" },
+return function(app, kit, G, chain)
+    local equipment_affixes = { keen = { power = 1 } }
+    local equipment_gems = { spark = { power = 2 } }
+    local equipment_sets = { dawn = { [2] = { power = 1 } } }
+    local equipment_items = {
+        blade = {
+            slot = "weapon", stats = { power = 3 }, set = "dawn", affixes = { "keen" },
+            max_level = 3, growth = { power = 2 }, sockets = 2,
         },
-    })
-    app:add("profession", {
-        id = "expedition", start = "pupil", xp = { 10, 15, 20, 25 }, on_change = power,
-        roles = {
-            pupil = {
-                growth = { power = 1 }, skills = { attune = 2 },
-                branches = { keeper = { level = 2, skill = "attune" } },
-            },
-            keeper = { base = { power = 2 }, growth = { power = 3 }, skills = { attune = 2 } },
+        cloak = { slot = "mantle", stats = { power = 1 }, set = "dawn" },
+    }
+
+    local profession_xp = { 10, 15, 20, 25 }
+    local profession_roles = {
+        pupil = {
+            growth = { power = 1 }, skills = { attune = 2 },
+            branches = { keeper = { level = 2, skill = "attune" } },
         },
-    })
+        keeper = { base = { power = 2 }, growth = { power = 3 }, skills = { attune = 2 } },
+    }
+
+    if chain then
+        app:equipment():new()
+            :set_id("expedition"):set_pay(spend):set_on_change(power)
+            :set_affixes(equipment_affixes):set_gems(equipment_gems):set_sets(equipment_sets)
+            :set_items(equipment_items):finish()
+        app:profession():new()
+            :set_id("expedition"):set_start("pupil"):set_xp(profession_xp):set_on_change(power)
+            :set_roles(profession_roles):finish()
+    else
+        app:add("equipment", {
+            id = "expedition", pay = spend, on_change = power, affixes = equipment_affixes, gems = equipment_gems,
+            sets = equipment_sets, items = equipment_items,
+        })
+        app:add("profession", {
+            id = "expedition", start = "pupil", xp = profession_xp, on_change = power, roles = profession_roles,
+        })
+    end
 
     local api = {}
     function api.init(player)

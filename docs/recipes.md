@@ -22,6 +22,8 @@ app:finish()
 
 `name` 是新配方 ID。`config.product` 指定已有产物，省略时游戏会生成与配方同名的预制件。框架不会自动创建产物。建议用模组前缀区分各自的配方。同一应用中的重名声明会在注册前失败；游戏已提供 `AllRecipes` 和 `CRAFTING_FILTERS` 时，框架也会检查与现有内容的冲突。
 
+链式模式可用 `:add_filter("REFINE")` 向 `filters` 追加一项，或用 `:set_filters(list)` 一次替换整组。见[两种声明写法](api.md)。
+
 ## 配方字段
 
 `app:recipes():new({...})` 接受下表字段。也可以在 `:new()` 后调用对应方法。所有 `set_*` 都会替换整个字段。

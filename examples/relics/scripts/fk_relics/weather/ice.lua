@@ -95,29 +95,39 @@ local function maintain(world, state, players, G)
     end
 end
 
-return function(app, G)
-    app:add("prefabs", {
-        prefab_name = "fk_frost_vein", name = "冰脉", describe = "敲碎后请立刻离开冰面！",
-        banks = "ice_boulder", build = "ice_boulder", animation = "low", prefabs = { "rock_ice" },
-        component = { "inspectable", "workable" },
-        common_postinit = function(inst) inst.Transform:SetScale(.55, .55, .55) end,
-        master_postinit = function(inst)
-            inst.persists = false
-            local work = inst.components.workable
-            work:SetWorkAction(G.ACTIONS.MINE)
-            work:SetWorkLeft(2)
-            work:SetOnFinishCallback(function(marker)
-                local world, key = G.TheWorld, marker.fk_ice_key
-                local state = world.fk_regime_state
-                if world.fk_veins and world.fk_veins[key] == marker and state and state.ice[key] then
-                    thaw(world, key, state.ice[key], G)
-                    state.ice[key].cooldown = state.elapsed + REFREEZE
-                else
-                    marker:Remove()
-                end
-            end)
-        end,
-    })
+return function(app, G, chain)
+    local prefabs = { "rock_ice" }
+    local components = { "inspectable", "workable" }
+    local function common_init(inst) inst.Transform:SetScale(.55, .55, .55) end
+    local function server_init(inst)
+        inst.persists = false
+        local work = inst.components.workable
+        work:SetWorkAction(G.ACTIONS.MINE)
+        work:SetWorkLeft(2)
+        work:SetOnFinishCallback(function(marker)
+            local world, key = G.TheWorld, marker.fk_ice_key
+            local state = world.fk_regime_state
+            if world.fk_veins and world.fk_veins[key] == marker and state and state.ice[key] then
+                thaw(world, key, state.ice[key], G)
+                state.ice[key].cooldown = state.elapsed + REFREEZE
+            else
+                marker:Remove()
+            end
+        end)
+    end
+    if chain then
+        app:prefabs():new()
+            :set_prefab_name("fk_frost_vein"):set_name("冰脉")
+            :set_describe("敲碎后请立刻离开冰面！"):set_bank("ice_boulder"):set_build("ice_boulder")
+            :set_animation("low"):set_prefabs(prefabs):set_component(components):set_common_postinit(common_init)
+            :set_master_postinit(server_init):finish()
+    else
+        app:add("prefabs", {
+            prefab_name = "fk_frost_vein", name = "冰脉", describe = "敲碎后请立刻离开冰面！",
+            banks = "ice_boulder", build = "ice_boulder", animation = "low", prefabs = prefabs,
+            component = components, common_postinit = common_init, master_postinit = server_init,
+        })
+    end
     return {
         enter = function(world, state)
             world.fk_veins = {}

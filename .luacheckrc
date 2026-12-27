@@ -15,11 +15,11 @@ files["examples/relics/modmain.lua"] = {
 }
 files["examples/relics/modinfo.lua"] = files["examples/workshop/modinfo.lua"]
 files["examples/training/modmain.lua"] = {
-    read_globals = { "env", "GLOBAL" },
+    read_globals = { "env", "GLOBAL", "GetModConfigData" },
 }
 files["examples/training/modinfo.lua"] = files["examples/workshop/modinfo.lua"]
 files["examples/expedition/modworldgenmain.lua"] = {
-    read_globals = { "env", "LOCKS", "KEYS" },
+    read_globals = { "env", "LOCKS", "KEYS", "GetModConfigData" },
 }
 files["examples/expedition/modmain.lua"] = files["examples/training/modmain.lua"]
 files["examples/expedition/modinfo.lua"] = files["examples/workshop/modinfo.lua"]

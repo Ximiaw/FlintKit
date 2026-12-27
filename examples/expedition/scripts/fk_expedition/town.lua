@@ -14,23 +14,30 @@ local function trade(player, action, request)
     return true, "卖出星砂，获得 2 币"
 end
 
-return function(app, kit, G)
-    app:add("economy", {
-        id = "fk_market", coins = 60, refresh = 90,
-        goods = { { id = "stardust", buy = 5, sell = 2, stock = 12 } },
-    })
-    app:add("quest", {
-        id = "fk_clear", repeatable = true,
-        objectives = { { id = "victory", event = "fk_cleared" } },
-        can_claim = function(player)
-            if type(player.fk_xp) ~= "function" then return false, "career" end
-            return player.fk_shop:balance() <= 2147483647 - 20, "overflow"
-        end,
-        reward = function(player)
-            assert(player.fk_shop:credit(20))
-            player.fk_xp(30)
-        end,
-    })
+return function(app, kit, G, chain)
+    local goods = { { id = "stardust", buy = 5, sell = 2, stock = 12 } }
+
+    local objectives = { { id = "victory", event = "fk_cleared" } }
+    local function can_claim(player)
+        if type(player.fk_xp) ~= "function" then return false, "career" end
+        return player.fk_shop:balance() <= 2147483647 - 20, "overflow"
+    end
+    local function reward(player)
+        assert(player.fk_shop:credit(20))
+        player.fk_xp(30)
+    end
+
+    if chain then
+        app:economy():new():set_id("fk_market"):set_coins(60):set_refresh(90):set_goods(goods):finish()
+        app:quest():new()
+            :set_id("fk_clear"):set_repeatable(true):set_objectives(objectives)
+            :set_can_claim(can_claim):set_reward(reward):finish()
+    else
+        app:add("economy", { id = "fk_market", coins = 60, refresh = 90, goods = goods })
+        app:add("quest", {
+            id = "fk_clear", repeatable = true, objectives = objectives, can_claim = can_claim, reward = reward,
+        })
+    end
 
     local town = {}
     function town.init(player)

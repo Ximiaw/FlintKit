@@ -7,7 +7,7 @@
 ```text
 modmain.lua
   ├─ mdst.new(env, args)             建立应用与独立上下文
-  ├─ app:add(...) / builder:new()    记录配置和声明序号
+  ├─ app:add / add_many / builder:new    记录配置和声明序号
   └─ app:finish()
        ├─ prepare                    排序、检查、生成注册函数
        └─ register                   写文案、安装回调、创建预制件定义
@@ -48,10 +48,11 @@ end
 | --- | --- |
 | `mdst.new(env, args)` | 新应用。传入 `modmain.lua` 的 `env`，可选参数表默认 `{}` |
 | `app:args(t)` | 替换参数表。无参数时重置为空表。已声明的回调也使用最终参数 |
-| `app:module(name)` | 取得该模块的构建器。内置模块还可直接使用 `app:character()` 等同名方法 |
+| `app:module(name)` | 取得该模块的构建器。内置模块和已安装的扩展通常可以直接使用 `app:character()`、`app:skill()` 等同名方法 |
 | `builder:new(config)` | 追加一条声明，返回可修改的新构建器。可连续调用多次 |
 | `builder:finish()` | 返回所属应用。声明在 `new` 时已经入队 |
 | `app:add(name, config)` | 表形式声明，返回应用 |
+| `app:add_many(name, configs)` | 按密集数组顺序批量追加同一模块的声明。数组及元素类型全部检查后才入队，业务校验仍由 prepare 执行 |
 | `app:use(name, adapter, priority)` | 安装一个扩展。仅对这个应用生效，优先级默认 100 |
 | `app:prefab_file(id)` | 选择本应用的延迟加载文件，参数不含目录和扩展名 |
 | `app:prepare()` | 可选。只进行预检，成功后冻结声明。仅在 open 状态可调用 |
@@ -59,6 +60,8 @@ end
 | `app:send(to, namespace, name, ...)` | 应用完成注册后发送 [RPC](modules.md#跨端消息) |
 
 配置顶层会浅拷贝，嵌套对象可能包含带元表的游戏对象或回调，仍由调用者和框架共享。传入后请将嵌套表和参数视为只读。单个实体的可变数据应放在实例或组件上。框架不深拷贝或冻结引擎对象。
+
+[两种 API 对照](api.md)列出各适配器的字段与集合追加方法。扩展的同名快捷入口只在安装它的应用生效。如果模块名与已有方法或字段冲突，保留原应用成员，仍可调用 `app:module(name)`。`file`、`current`、`publish` 是保留的生命周期字段。
 
 ### 执行顺序
 
@@ -156,7 +159,7 @@ app:finish()
 | 25 | [skill](skill.md) | `kit.skill:attach(inst)` 绑定被动事件并提供主动释放接口 |
 | 26 | [boss](boss.md) | `kit.boss:attach(inst, id)` 在拥有生命组件的实体上调度阶段战斗 |
 
-用 `app:add("模块名", config)` 声明，最后统一 `app:finish()`。声明先于钩子和预制件注册，具体实例在实体初始化阶段挂载。运行时读取角色、时间和世界，避免在文件加载时捕获旧世界。网络字段两端创建，其他控制器只挂主模拟端。存档、网络和游戏效果各自独立，由模组显式选择需要持久化和同步的数据。
+用 `app:add("模块名", config)` 或[链式方法](api.md)声明，最后统一 `app:finish()`。声明先于钩子和预制件注册，具体实例在实体初始化阶段挂载。运行时读取角色、时间和世界，避免在文件加载时捕获旧世界。网络字段两端创建，其他控制器只挂主模拟端。存档、网络和游戏效果各自独立，由模组显式选择需要持久化和同步的数据。
 
 [共鸣训练场](training.md)用一个 HUD 按钮、两种主动技能和一根可保存的晶柱串联整个流程。
 

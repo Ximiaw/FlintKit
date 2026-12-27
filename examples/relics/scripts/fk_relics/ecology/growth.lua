@@ -25,7 +25,7 @@ local function slow(G, plant)
     end
 end
 
-return function(app, G)
+return function(app, G, chain)
     local buckets = {}
     for i = 1, INTERVAL do buckets[i] = setmetatable({}, { __mode = "k" }) end
     local function track(_, inst)
@@ -34,7 +34,11 @@ return function(app, G)
         end
     end
     for _, name in ipairs({ "growable", "pickable" }) do
-        app:add("hooks", { kind = "component", target = name, fn = track })
+        if chain then
+            app:hooks():new():set_kind("component"):set_target(name):set_fn(track):finish()
+        else
+            app:add("hooks", { kind = "component", target = name, fn = track })
+        end
     end
 
     return function(tick)

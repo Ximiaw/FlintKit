@@ -61,37 +61,55 @@ local function altar(inst, G)
     end)
 end
 
-return function(app, G, definitions)
-    app:add("hooks", {
-        kind = "prefab", target = "forest", side = "master",
-        fn = function(world)
-            world:AddComponent("fk_regimes")
-            world.components.fk_regimes:Configure(definitions, function() return players(G) end)
-        end,
-    })
+return function(app, G, definitions, chain)
+    local function hook_callback(world)
+        world:AddComponent("fk_regimes")
+        world.components.fk_regimes:Configure(definitions, function() return players(G) end)
+    end
+
     local bank = "resurrection_stone"
-    app:prefabs():new()
-        :set_prefab_name("fk_altar")
-        :set_info("回响祭坛", legend)
-        :set_prefabs({ "resurrectionstone" })
-        :set_bank(bank):set_build(bank):set_animation("idle_activate")
-        :set_tags({ "structure", "trader", "alltrader" })
-        :set_common_postinit(function(inst) G.MakeObstaclePhysics(inst, 1) end)
-        :set_component({ "inspectable", "trader", "lootdropper", "workable" })
-        :set_master_postinit(function(inst) altar(inst, G) end)
-        :finish()
-    app:add("placers", { name = "fk_altar_placer", bank = bank, build = bank, animation = "idle_activate" })
+    local prefabs = { "resurrectionstone" }
+    local tags = { "structure", "trader", "alltrader" }
+    local function common_init(inst) G.MakeObstaclePhysics(inst, 1) end
+    local components = { "inspectable", "trader", "lootdropper", "workable" }
+    local function server_init(inst) altar(inst, G) end
+
     local function surface() return G.TheWorld:HasTag("forest") end
-    app:add("recipes", {
-        name = "fk_altar", tech = "SCIENCE_ONE",
-        ingredients = {
-            {type = "cutstone", amount = 4}, {type = "goldnugget", amount = 2}, {type = "nightmarefuel", amount = 2},
-        },
-        description = "地表献宝石改天时，献燧石复原。",
-        filters = { "MAGIC", "STRUCTURES" },
-        config = {
-            placer = "fk_altar_placer", image = "opalpreciousgem.tex", min_spacing = 3,
-            testfn = surface, canbuild = surface,
-        },
-    })
+    local ingredients = {
+        {type = "cutstone", amount = 4}, {type = "goldnugget", amount = 2}, {type = "nightmarefuel", amount = 2},
+    }
+    local description = "地表献宝石改天时，献燧石复原。"
+    local filters = { "MAGIC", "STRUCTURES" }
+    local recipe_options = {
+        placer = "fk_altar_placer", image = "opalpreciousgem.tex", min_spacing = 3,
+        testfn = surface, canbuild = surface,
+    }
+
+    if chain then
+        app:hooks():new():set_kind("prefab"):set_target("forest"):set_side("master"):set_fn(hook_callback):finish()
+        app:prefabs():new()
+            :set_prefab_name("fk_altar"):set_name("回响祭坛"):set_describe(legend)
+            :set_prefabs(prefabs):set_bank(bank):set_build(bank):set_animation("idle_activate"):set_tags(tags)
+            :set_common_postinit(common_init):set_component(components):set_master_postinit(server_init):finish()
+        app:placers():new()
+            :set_name("fk_altar_placer"):set_bank(bank):set_build(bank)
+            :set_animation("idle_activate"):finish()
+        app:recipes():new()
+            :set_name("fk_altar"):set_tech("SCIENCE_ONE"):set_ingredients(ingredients)
+            :set_description(description):set_filters(filters):set_config(recipe_options):finish()
+    else
+        app:add("hooks", { kind = "prefab", target = "forest", side = "master", fn = hook_callback })
+        app:add("prefabs", {
+            prefab_name = "fk_altar", name = "回响祭坛", describe = legend, prefabs = prefabs, banks = bank,
+            build = bank, animation = "idle_activate", tags = tags, common_postinit = common_init,
+            component = components, master_postinit = server_init,
+        })
+        app:add("placers", {
+            name = "fk_altar_placer", bank = bank, build = bank, animation = "idle_activate",
+        })
+        app:add("recipes", {
+            name = "fk_altar", tech = "SCIENCE_ONE", ingredients = ingredients, description = description,
+            filters = filters, config = recipe_options,
+        })
+    end
 end

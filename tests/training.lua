@@ -21,6 +21,7 @@ local function fixture(master)
         TheSim = { FindEntities = function() return { state.prism } end },
     }
     local env = {
+        GetModConfigData = require("tests.style"),
         GLOBAL = G, modname = "fk_training", require = require,
         Prefab = function(id, fn) return { name = id, fn = fn } end,
         AddPlayerPostInit = function(fn) state.attach = fn end,

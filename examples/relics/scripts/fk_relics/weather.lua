@@ -13,18 +13,20 @@ local function set_temperature(net, mode)
     net.components.worldtemperature:SetTemperatureMod(degrees and 0 or 1, degrees or 0)
 end
 
-local function network(app, G)
-    app:add("hooks", {
-        kind = "prefab", target = "forest_network",
-        fn = function(inst)
-            inst.fk_climate = G.net_tinybyte(inst.GUID, "fk_relics.climate", "fk_climate_dirty")
-            if not G.TheWorld.ismastersim then
-                inst:ListenForEvent("fk_climate_dirty", function()
-                    set_temperature(inst, inst.fk_climate:value())
-                end)
-            end
-        end,
-    })
+local function network(app, G, chain)
+    local function hook_callback(inst)
+        inst.fk_climate = G.net_tinybyte(inst.GUID, "fk_relics.climate", "fk_climate_dirty")
+        if not G.TheWorld.ismastersim then
+            inst:ListenForEvent("fk_climate_dirty", function()
+                set_temperature(inst, inst.fk_climate:value())
+            end)
+        end
+    end
+    if chain then
+        app:hooks():new():set_kind("prefab"):set_target("forest_network"):set_fn(hook_callback):finish()
+    else
+        app:add("hooks", { kind = "prefab", target = "forest_network", fn = hook_callback })
+    end
 end
 
 local function climate(world, mode, precipitation)
@@ -91,32 +93,40 @@ local function speed(player, multiplier)
     end
 end
 
-local function hail_prefab(app, G)
-    app:add("prefabs", {
-        prefab_name = "fk_hail", name = "冰雹", prefabs = { "ice", "mining_ice_fx" },
-        banks = "ice", build = "ice", animation = "f1", tags = { "FX", "NOCLICK" },
-        master_postinit = function(inst)
-            inst.persists = false
-            local step, state = 0, G.TheWorld.fk_regime_state
-            inst:DoPeriodicTask(.1, function()
-                if G.TheWorld.fk_regime_state ~= state then
-                    inst:Remove()
-                    return
-                end
-                local x, _, z = inst.Transform:GetWorldPosition()
-                step = step + 1
-                if step < 10 then
-                    inst.Transform:SetPosition(x, 8 - .08 * step * step, z)
-                    return
-                end
-                spawn(G, "mining_ice_fx", x, z)
-                for _, p in ipairs(G.TheSim:FindEntities(x, 0, z, 1.6, { "player" }, { "playerghost", "INLIMBO" })) do
-                    if p.components.health then p.components.health:DoDelta(-8, false, "fk_hail") end
-                end
+local function hail_prefab(app, G, chain)
+    local prefabs = { "ice", "mining_ice_fx" }
+    local tags = { "FX", "NOCLICK" }
+    local function server_init(inst)
+        inst.persists = false
+        local step, state = 0, G.TheWorld.fk_regime_state
+        inst:DoPeriodicTask(.1, function()
+            if G.TheWorld.fk_regime_state ~= state then
                 inst:Remove()
-            end)
-        end,
-    })
+                return
+            end
+            local x, _, z = inst.Transform:GetWorldPosition()
+            step = step + 1
+            if step < 10 then
+                inst.Transform:SetPosition(x, 8 - .08 * step * step, z)
+                return
+            end
+            spawn(G, "mining_ice_fx", x, z)
+            for _, p in ipairs(G.TheSim:FindEntities(x, 0, z, 1.6, { "player" }, { "playerghost", "INLIMBO" })) do
+                if p.components.health then p.components.health:DoDelta(-8, false, "fk_hail") end
+            end
+            inst:Remove()
+        end)
+    end
+    if chain then
+        app:prefabs():new()
+            :set_prefab_name("fk_hail"):set_name("冰雹"):set_prefabs(prefabs):set_bank("ice")
+            :set_build("ice"):set_animation("f1"):set_tags(tags):set_master_postinit(server_init):finish()
+    else
+        app:add("prefabs", {
+            prefab_name = "fk_hail", name = "冰雹", prefabs = prefabs, banks = "ice", build = "ice",
+            animation = "f1", tags = tags, master_postinit = server_init,
+        })
+    end
 end
 
 local function frost(ice, world, state, players, G)
@@ -134,18 +144,28 @@ local function frost(ice, world, state, players, G)
     end
 end
 
-local function puddle_prefab(app, G)
-    app:add("prefabs", {
-        prefab_name = "fk_puddle", name = "积水", prefabs = { "ice_puddle" },
-        banks = "ice_puddle", build = "ice_puddle", animation = "full", tags = { "NOCLICK", "FX" },
-        common_postinit = function(inst)
-            inst.AnimState:SetLayer(G.LAYER_BACKGROUND)
-            inst.AnimState:SetSortOrder(3)
-            inst.AnimState:SetMultColour(.42, .72, 1, .84)
-            inst.Transform:SetScale(1.6, 1.6, 1.6)
-        end,
-        master_postinit = function(inst) inst.persists = false end,
-    })
+local function puddle_prefab(app, G, chain)
+    local prefabs = { "ice_puddle" }
+    local tags = { "NOCLICK", "FX" }
+    local function common_init(inst)
+        inst.AnimState:SetLayer(G.LAYER_BACKGROUND)
+        inst.AnimState:SetSortOrder(3)
+        inst.AnimState:SetMultColour(.42, .72, 1, .84)
+        inst.Transform:SetScale(1.6, 1.6, 1.6)
+    end
+    local function server_init(inst) inst.persists = false end
+    if chain then
+        app:prefabs():new()
+            :set_prefab_name("fk_puddle"):set_name("积水"):set_prefabs(prefabs)
+            :set_bank("ice_puddle"):set_build("ice_puddle"):set_animation("full"):set_tags(tags)
+            :set_common_postinit(common_init):set_master_postinit(server_init):finish()
+    else
+        app:add("prefabs", {
+            prefab_name = "fk_puddle", name = "积水", prefabs = prefabs, banks = "ice_puddle",
+            build = "ice_puddle", animation = "full", tags = tags, common_postinit = common_init,
+            master_postinit = server_init,
+        })
+    end
 end
 
 local function add_puddle(world, state, x, z, G)
@@ -214,38 +234,40 @@ local function clear_storm(world)
     world.fk_trunk = nil
 end
 
-return function(app, G)
-    network(app, G)
-    register_torch(app, G)
-    hail_prefab(app, G)
-    puddle_prefab(app, G)
-    local ice = register_ice(app, G)
+return function(app, G, chain)
+    network(app, G, chain)
+    register_torch(app, G, chain)
+    hail_prefab(app, G, chain)
+    puddle_prefab(app, G, chain)
+    local ice = register_ice(app, G, chain)
     local function register(id, mode, tick)
-        app:add("regimes", {
-            id = id,
-            enter = function(world, state)
-                state.elapsed = state.elapsed or 0
-                state.previous = state.previous or world.net.components.weather:OnSave().precipmode
-                climate(world, mode, id == "volcano" and "never" or "always")
-                if id == "frost" then ice.enter(world, state) end
-                if id == "storm" then world.fk_puddles = {} end
-            end,
-            tick = function(world, state, players)
-                state.elapsed = state.elapsed + 1
-                if id ~= "volcano" then
-                    for _, p in ipairs(G.AllPlayers) do
-                        if p:HasTag("playerghost") then speed(p, 1) end
-                    end
+        local function rule_enter(world, state)
+            state.elapsed = state.elapsed or 0
+            state.previous = state.previous or world.net.components.weather:OnSave().precipmode
+            climate(world, mode, id == "volcano" and "never" or "always")
+            if id == "frost" then ice.enter(world, state) end
+            if id == "storm" then world.fk_puddles = {} end
+        end
+        local function rule_tick(world, state, players)
+            state.elapsed = state.elapsed + 1
+            if id ~= "volcano" then
+                for _, p in ipairs(G.AllPlayers) do
+                    if p:HasTag("playerghost") then speed(p, 1) end
                 end
-                tick(world, state, players, G)
-            end,
-            leave = function(world, state)
-                if id == "frost" then ice.leave(world, state) end
-                if id == "storm" then clear_storm(world) end
-                for _, p in ipairs(G.AllPlayers) do speed(p, 1) end
-                climate(world, 0, state.previous or "dynamic")
-            end,
-        })
+            end
+            tick(world, state, players, G)
+        end
+        local function rule_leave(world, state)
+            if id == "frost" then ice.leave(world, state) end
+            if id == "storm" then clear_storm(world) end
+            for _, p in ipairs(G.AllPlayers) do speed(p, 1) end
+            climate(world, 0, state.previous or "dynamic")
+        end
+        if chain then
+            app:regimes():new():set_id(id):set_enter(rule_enter):set_tick(rule_tick):set_leave(rule_leave):finish()
+        else
+            app:add("regimes", { id = id, enter = rule_enter, tick = rule_tick, leave = rule_leave })
+        end
     end
     register("volcano", 1, volcano)
     register("frost", 2, function(...) frost(ice, ...) end)

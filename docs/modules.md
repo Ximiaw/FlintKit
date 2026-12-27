@@ -2,7 +2,7 @@
 
 [回到首页](../README.md) · [执行顺序](architecture.md#执行顺序)
 
-下面的片段放在 `local app = require("mdst").new(env, { locale = "zh" })` 和 `app:finish()` 之间。发送消息的代码需要在完成注册后执行。这些模块使用表配置，均支持 `app:add(name, config)` 和 `app:module(name):new(config):finish()`。
+下面的片段放在 `local app = require("mdst").new(env, { locale = "zh" })` 和 `app:finish()` 之间。发送消息的代码需要在完成注册后执行。这些模块同时支持 `app:add(name, config)` 和链式声明。按[方法速查](api.md#方法速查)对照字段即可，例如 `app:hooks():new():set_kind("player"):set_fn(on_player):finish()`。
 
 ## 资源与文案
 

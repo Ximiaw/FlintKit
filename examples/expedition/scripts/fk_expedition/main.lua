@@ -13,13 +13,13 @@ local function valid(data)
         and (origin == nil or (type(origin) == "table" and type(origin.x) == "number" and type(origin.z) == "number"))
 end
 
-return function(app, G)
+return function(app, G, chain)
     local kit = require("mdst.adventure")(app)
     local base = require("mdst.foundations")(app, { "combat", "network", "persistence" })
     kit.combat = base.combat
-    local town = require("fk_expedition.town")(app, kit, G)
-    local growth = require("fk_expedition.growth")(app, kit, G)
-    local ruins = require("fk_expedition.ruins")(app, kit, G)
+    local town = require("fk_expedition.town")(app, kit, G, chain)
+    local growth = require("fk_expedition.growth")(app, kit, G, chain)
+    local ruins = require("fk_expedition.ruins")(app, kit, G, chain)
     local actions = {
         accept = town.accept, claim = town.claim, buy = town.buy, sell = town.sell,
         equip = growth.equip, upgrade = growth.upgrade, socket = growth.socket,
@@ -27,13 +27,20 @@ return function(app, G)
         enter = ruins.enter, strike = ruins.strike, leave = ruins.leave, travel = require("fk_expedition.travel")(G),
     }
 
-    app:add("network", { id = "fk_explorer", fields = {
+    local explorer_fields = {
         { name = "town", type = "string" }, { name = "growth", type = "string" },
         { name = "ruins", type = "string" }, { name = "hint", type = "string" },
         { name = "run", type = "string" }, { name = "quest", type = "string" },
         { name = "away", type = "bool" }, { name = "equipped", type = "bool" },
         { name = "power", type = "byte" }, { name = "request", type = "uint" },
-    } })
+    }
+
+    if chain then
+        app:network():new():set_id("fk_explorer"):set_fields(explorer_fields):finish()
+    else
+        app:add("network", { id = "fk_explorer", fields = explorer_fields })
+    end
+
     local function refresh(p, hint)
         local net = p.fk_explorer
         set(net, "town", town.status(p))
@@ -53,51 +60,60 @@ return function(app, G)
         end
     end
 
-    app:add("persistence", {
-        id = "fk_explorer", validate = valid, protect_load = true,
-        save = function(p)
-            return { town = town.save(p), growth = growth.save(p), ruins = ruins.save(p), origin = p.fk_origin }
-        end,
-        load = function(p, data)
-            town.load(p, data.town)
-            growth.load(p, data.growth)
-            assert(ruins.load(p, data.ruins))
-            p.fk_origin = data.origin
-            refresh(p, p.fk_origin and "星林往返可回到出发地" or "进度已恢复")
-        end,
-        on_error = function(p, err)
-            print("[fk_expedition] " .. tostring(err))
-            set(p.fk_explorer, "hint", "进度加载失败，已保留原始存档")
-        end,
-    })
-    app:add("hooks", {
-        kind = "player", fn = function(p)
-            p.fk_explorer = base.network:attach(p, "fk_explorer")
-            if not G.TheWorld.ismastersim then return end
-            town.init(p)
-            growth.init(p)
-            refresh(p, "接取委托后，挑战两室遗迹")
-            p.fk_record = base.persistence:attach(p, "fk_explorer")
-            p:DoPeriodicTask(.5, function() if p:IsValid() then refresh(p) end end)
-        end,
-    })
-    app:add("rpc", {
-        to = "server", name = "act",
-        guard = function(p, action, ...)
-            if type(action) ~= "string" or not actions[action] or not alive(p)
-                or p.fk_record.blocked or G.GetTime() < (p.fk_next_action or 0) then return false end
-            if action == "buy" or action == "sell" then
-                return select("#", ...) == 1 and (...) == p.fk_shop:next_request()
-            end
-            return select("#", ...) == 0
-        end,
-        fn = function(p, action, request)
-            p.fk_next_action = G.GetTime() + .2
-            local ok, hint = actions[action](p, request)
-            if ok and action == "train" then p:PushEvent("fk_trained") end
-            refresh(p, hint)
-            return ok
-        end,
-    })
-    require("fk_expedition.panel")(app)
+    local function explorer_save(p)
+        return { town = town.save(p), growth = growth.save(p), ruins = ruins.save(p), origin = p.fk_origin }
+    end
+    local function explorer_load(p, data)
+        town.load(p, data.town)
+        growth.load(p, data.growth)
+        assert(ruins.load(p, data.ruins))
+        p.fk_origin = data.origin
+        refresh(p, p.fk_origin and "星林往返可回到出发地" or "进度已恢复")
+    end
+    local function explorer_on_error(p, err)
+        print("[fk_expedition] " .. tostring(err))
+        set(p.fk_explorer, "hint", "进度加载失败，已保留原始存档")
+    end
+
+    local function player_callback(p)
+        p.fk_explorer = base.network:attach(p, "fk_explorer")
+        if not G.TheWorld.ismastersim then return end
+        town.init(p)
+        growth.init(p)
+        refresh(p, "接取委托后，挑战两室遗迹")
+        p.fk_record = base.persistence:attach(p, "fk_explorer")
+        p:DoPeriodicTask(.5, function() if p:IsValid() then refresh(p) end end)
+    end
+
+    local function rpc_guard(p, action, ...)
+        if type(action) ~= "string" or not actions[action] or not alive(p)
+            or p.fk_record.blocked or G.GetTime() < (p.fk_next_action or 0) then return false end
+        if action == "buy" or action == "sell" then
+            return select("#", ...) == 1 and (...) == p.fk_shop:next_request()
+        end
+        return select("#", ...) == 0
+    end
+    local function rpc_callback(p, action, request)
+        p.fk_next_action = G.GetTime() + .2
+        local ok, hint = actions[action](p, request)
+        if ok and action == "train" then p:PushEvent("fk_trained") end
+        refresh(p, hint)
+        return ok
+    end
+
+    if chain then
+        app:persistence():new()
+            :set_id("fk_explorer"):set_validate(valid):set_protect_load(true)
+            :set_save(explorer_save):set_load(explorer_load):set_on_error(explorer_on_error):finish()
+        app:hooks():new():set_kind("player"):set_fn(player_callback):finish()
+        app:rpc():new():set_to("server"):set_name("act"):set_guard(rpc_guard):set_fn(rpc_callback):finish()
+    else
+        app:add("persistence", {
+            id = "fk_explorer", validate = valid, protect_load = true, save = explorer_save, load = explorer_load,
+            on_error = explorer_on_error,
+        })
+        app:add("hooks", { kind = "player", fn = player_callback })
+        app:add("rpc", { to = "server", name = "act", guard = rpc_guard, fn = rpc_callback })
+    end
+    require("fk_expedition.panel")(app, chain)
 end

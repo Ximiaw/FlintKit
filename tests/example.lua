@@ -34,7 +34,10 @@ test("workshop package loads, registers, and spawns on both sides", function()
         require = require,
         GLOBAL = { STRINGS = {}, CreateEntity = create, TECH = { NONE = {} } },
         TUNING = { STACK_SIZE_SMALLITEM = 40 },
-        GetModConfigData = function(key) assert(key == option.name) return option.options[2].data end,
+        GetModConfigData = function(key)
+            if key == option.name then return option.options[2].data end
+            return require("tests.style")(key)
+        end,
         Prefab = function(id, fn, _, deps) return { name = id, fn = fn, deps = deps } end,
         MakeInventoryPhysics = function(inst) inst.physics = true end,
         Ingredient = function(name, count) return { type = name, amount = count } end,
