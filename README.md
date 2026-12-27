@@ -119,6 +119,8 @@ make check                           # 静态分析、测试、脚手架与六�
 make check LUA=lua5.4 LUAC=luac5.4    # Lua 5.4 兼容性
 ```
 
+最近一次[双客户端验收记录](docs/acceptance.md)列出了各模块的实测路径、已知问题和未覆盖范围。
+
 [CI](.github/workflows/ci.yml) 会执行上面的两段配方，并在模拟环境中加载成品包。发布前请在游戏中核对资源、存档和联机同步，参照[发布前检查清单](docs/migration.md#发布前检查)。
 
 ## 许可
