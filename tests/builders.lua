@@ -116,7 +116,7 @@ test("optional field audit collects typos before prepare, without registering or
     app:add("custom", { id = "a", field = true, typo = 1 }):add("free", { any = true })
     local issues = audit.scan(app)
     assert(#issues == 4 and issues[1]:find("extra") and issues[2]:find("traslations"))
-    assert(issues[3] == "prefabs[2]: unknown field bnak" and issues[4]:find("typo"))
+    assert(issues[3] == "prefabs[2]: unknown field bnak (did you mean bank?)" and issues[4]:find("typo"))
     test.raises("strings[1]", function() audit.check(app) end)
     assert(app.state == "open" and not next(env.STRINGS))
     local ok = mdst.new(env):add("strings", { path = { "GREET" }, text = "hi", extra = false })

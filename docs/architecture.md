@@ -114,6 +114,24 @@ app:finish()
 
 `methods` 可省略，此时调用者可用 `app:add("replica", { name = "garden_meter" })`。避免占用 `new`、`finish`、`app`、`name`、`entry`、`index`、`config` 和 `register`。扩展的 `prepare` 必须返回无参函数。把会改变游戏状态的操作放入这个函数。只需要组织多个已有声明时，使用普通 Lua 函数接收应用即可。
 
+### 为扩展声明嵌套字段
+
+[字段检查器](tools.md#配置字段检查)从适配器读取规则。若顶层字段与构建器的 `set_` 方法不一致，可以用 `config_fields` 列出顶层字段。若某个数组或映射的每一项只允许固定的字段，可用 `nested_fields` 指明。下面以对话节点为例。
+
+```lua
+return {
+    config_fields = "id nodes metadata",
+    nested_fields = {
+        nodes = {
+            config_fields = "text options",
+            nested_fields = { options = "label next when run" },
+        },
+    },
+}
+```
+
+把这两项配置放到适配器上，再通过 `app:use` 安装。检查器会逐项检查 `nodes` 中的节点和每个节点的选项。节点名由作者自定，`metadata` 内的业务键不受限制。叶子规则可以用空格分隔的字段名简写，等同于只含 `config_fields` 的表。规则按集合层级展开，不支持循环引用。
+
 ### 上下文与检查器
 
 | 接口 | 用途 |
