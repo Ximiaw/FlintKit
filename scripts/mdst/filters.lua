@@ -1,13 +1,6 @@
 local check = require("mdst.check")
 
-local methods = {}
-
-for _, field in ipairs({ "name", "title", "index", "custom_pos" }) do
-    methods["set_" .. field] = function(self, value)
-        self.config[field] = value
-        return self
-    end
-end
+local methods = require("mdst.methods")("name title index custom_pos")
 
 function methods:set_icon(atlas, image, image_size)
     self.config.atlas = atlas

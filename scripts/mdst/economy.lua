@@ -1,5 +1,9 @@
 -- 实体私有的游戏币、虚拟材料和商店库存。交易参数只接受商品编号、数量和请求序号。
 local check = require("mdst.check")
+local methods = require("mdst.methods")(
+    "id coins goods refresh can_trade on_trade",
+    { good = "goods" }
+)
 local Economy, Shop = {}, {}
 Shop.__index = Shop
 local MAX = 2147483647
@@ -210,6 +214,7 @@ function Economy.adapter()
         inst:ListenForEvent("onremove", ctl.onremove)
         return ctl
     end
+    adapter.methods = methods
     return adapter
 end
 

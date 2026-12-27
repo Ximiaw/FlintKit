@@ -1,29 +1,24 @@
 -- Prefab registration and the two phases of a DST entity constructor.
 local check = require("mdst.check")
-local methods = {}
 local entity_fields = {
     "tags", "transform", "anim_state", "network", "sound_emitter", "banks", "build",
     "animation", "loop", "inventory_item", "inventory_item_atlas_name", "inventory_item_image",
     "equippable", "component", "common_postinit", "master_postinit",
 }
 
-local function setter(field)
-    return function(self, value)
-        self.config[field] = value
-        return self
-    end
-end
-
-for _, field in ipairs({
-    "prefab_name", "assets", "prefabs", "tags", "transform", "anim_state",
-    "network", "sound_emitter", "banks", "build", "inventory_item_atlas_name",
-    "common_postinit", "master_postinit",
-}) do
-    methods["set_" .. field] = setter(field)
-end
+local methods = require("mdst.methods")(
+    "prefab_name assets prefabs tags transform anim_state network sound_emitter banks build "
+        .. "inventory_item_atlas_name common_postinit master_postinit name describe loop",
+    { asset = "assets", prefab = "prefabs", tag = "tags" }
+)
 
 methods.set_bank = methods.set_banks
 methods.set_fn = methods.set_master_postinit
+
+function methods:set_factory(fn)
+    self.config.fn = fn
+    return self
+end
 
 function methods:set_info(name, describe)
     self.config.name, self.config.describe = name, describe

@@ -1,5 +1,10 @@
 -- 反应式行为树。节点仅保存定义，计时与黑板均属于实体。
 local check = require("mdst.check")
+local methods = require("mdst.methods")(
+    "id range interval manual candidates filter score states initial",
+    nil,
+    { state = "states" }
+)
 local AI, Agent = {}, {}
 AI.__index, Agent.__index = AI, Agent
 
@@ -205,6 +210,7 @@ function AI.adapter()
             adapter.definitions[c.id] = c
         end
     end
+    adapter.methods = methods
     return adapter
 end
 

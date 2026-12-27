@@ -1,4 +1,9 @@
 local check = require("mdst.check")
+local methods = require("mdst.methods")(
+    "names tags cancook candry recipe cookers",
+    { name = "names", cooker = "cookers" },
+    { tag = "tags" }
+)
 
 local function prepare_ingredient(ctx, c)
     local add = ctx:api("AddIngredientValues")
@@ -42,4 +47,4 @@ local function prepare(ctx, c)
     end
 end
 
-return { prepare = prepare }
+return { methods = methods, prepare = prepare }

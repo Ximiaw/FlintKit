@@ -1,5 +1,8 @@
 -- 每个应用维护独立伤害声明和防御状态，不修改原版 Combat 或 Health 类。
 local check = require("mdst.check")
+local methods = require("mdst.methods")(
+    "id damage crit_chance crit_multiplier penetration element mode guard stimuli"
+)
 local Defense = {}
 Defense.__index = Defense
 local Combat = {}
@@ -179,6 +182,7 @@ function Combat.adapter(random)
             adapter.definitions[c.id] = c
         end
     end
+    adapter.methods = methods
     return adapter
 end
 

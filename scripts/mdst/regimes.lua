@@ -1,5 +1,6 @@
 -- 互斥世界规则。定义按应用保存，运行数据和计时器仅属于一个世界实例。
 local check = require("mdst.check")
+local methods = require("mdst.methods")("id enter tick leave")
 local Regimes = {}
 local Controller = {}
 Controller.__index = Controller
@@ -14,7 +15,7 @@ function Regimes.adapter()
         end
         return function() definitions[id] = c end
     end
-    return { prepare = prepare, definitions = definitions }
+    return { methods = methods, prepare = prepare, definitions = definitions }
 end
 
 -- 可用作 DST 世界组件的构造函数，组件文件需由模组自行命名。

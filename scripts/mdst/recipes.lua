@@ -1,13 +1,9 @@
 local check = require("mdst.check")
 
-local methods = {}
-
-for _, field in ipairs({ "name", "kind", "ingredients", "tech", "config", "filters", "description" }) do
-    methods["set_" .. field] = function(self, value)
-        self.config[field] = value
-        return self
-    end
-end
+local methods = require("mdst.methods")(
+    "name kind ingredients tech config filters description",
+    { filter = "filters" }
+)
 
 function methods:add_ingredient(name, amount, atlas, deconstruct, image)
     -- Config tables may be shared by several recipes.

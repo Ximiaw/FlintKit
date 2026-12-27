@@ -1,5 +1,10 @@
 -- 主动、被动共用一次释放流程。冷却按游戏时间懒计算，无需常驻更新任务。
 local check = require("mdst.check")
+local methods = require("mdst.methods")(
+    "id cast can_cast event cooldown enabled persist cost",
+    nil,
+    { cost = "cost" }
+)
 local Skill = {}
 local Controller = {}
 Controller.__index = Controller
@@ -211,6 +216,7 @@ function Skill.adapter()
         end
         return ctl
     end
+    adapter.methods = methods
     return adapter
 end
 

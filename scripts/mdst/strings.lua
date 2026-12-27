@@ -1,4 +1,9 @@
 local check = require("mdst.check")
+local methods = require("mdst.methods")(
+    "path text translations",
+    nil,
+    { translation = "translations" }
+)
 
 -- Paths are arrays because some game keys contain punctuation.
 local function prepare(ctx, c)
@@ -18,4 +23,4 @@ local function prepare(ctx, c)
     return ctx:text(path, text)
 end
 
-return { prepare = prepare }
+return { methods = methods, prepare = prepare }

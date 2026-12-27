@@ -1,5 +1,9 @@
 -- 每个应用持有一套状态定义。一个实体的每种状态共享层数、期限和周期任务。
 local check = require("mdst.check")
+local methods = require("mdst.methods")(
+    "id max_stacks policy kind duration interval can_apply on_change on_tick "
+        .. "dispellable persist remove_on_death"
+)
 local Buff = {}
 local Controller = {}
 Controller.__index = Controller
@@ -239,6 +243,7 @@ function Buff.adapter()
         inst:ListenForEvent("onremove", ctl.on_remove)
         return ctl
     end
+    adapter.methods = methods
     return adapter
 end
 
