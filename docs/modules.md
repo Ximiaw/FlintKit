@@ -118,6 +118,8 @@ app:add("cooking", {
 })
 ```
 
-食材声明传入非空的 `names` 数组、数值标签表 `tags`，以及可选的 `cancook` 和 `candry`，由 `AddIngredientValues` 处理。料理声明要求 `recipe.name`、`recipe.test`，其余字段交给游戏。省略 `cookers` 时仅注册普通烹饪锅。每个厨具接收一份浅拷贝的配方，同一厨具不能重复注册同名料理。
+食材声明传入非空的 `names` 数组、数值标签表 `tags`，以及可选的 `cancook` 和 `candry`，由 `AddIngredientValues` 处理。
+
+料理声明要求 `recipe.name` 和 `recipe.test`。同优先级的候选料理按 `recipe.weight` 加权选择，省略时框架填入 1，显式数值原样保留。省略 `cookers` 时仅注册普通烹饪锅。每个厨具接收一份浅拷贝的配方，同一厨具不能重复注册同名料理。
 
 框架仅注册判定规则。上例的食材、料理产物、可食用组件、贴图和锅内表现需要模组自行提供。食材与料理按声明顺序注册，建议先写食材。可对照公开脚本镜像中的 [modutil.lua](https://github.com/taichunmin/dont-starve-together-game-scripts/blob/master/scripts/modutil.lua) 查看各模块使用的原生函数。

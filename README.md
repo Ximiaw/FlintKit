@@ -6,7 +6,7 @@
 
 **FlintKit 是一个给《饥荒联机版》（DST）模组作者用的 Lua 框架。** 用链式调用或配置表定义角色、物品和配方。框架会先检查配置和重名，再按模块优先级注册，并将实体的公共初始化与主模拟端逻辑分开。
 
-[接入已有模组](#接入已有模组) · [运行彩石工坊](#运行彩石工坊) · [模块指南](#模块指南) · [架构与扩展](docs/architecture.md)
+[接入已有模组](#接入已有模组) · [共鸣训练场](docs/training.md) · [彩石工坊](#运行彩石工坊) · [遗迹回响](#试玩遗迹回响) · [模块指南](#模块指南) · [架构与扩展](docs/architecture.md)
 
 ## 接入已有模组
 
@@ -46,6 +46,21 @@ app:finish()
 
 如果配方已经整理成表，可以直接用 `app:add("recipes", config)`。[配方指南](docs/recipes.md)展示了表写法、角色限制和拆解回收。
 
+## 从共鸣训练场看六个基础模块
+
+运行 `make training`，把 `dist/fk_training/` 复制到游戏 `mods/` 下，在独立测试世界启用「FlintKit | 共鸣训练场」。点击左上角的训练按钮召唤晶柱，再点击释放技能。面板会同步显示护盾、阶段、蓄力与胜场。详见[安装、玩法和单客户端专服验收](docs/training.md)。
+
+在自己的应用中，先用 `local kit = require("mdst.foundations")(app)` 安装六个模块。也可以只安装需要的几个，见[架构与扩展](docs/architecture.md#基础玩法模块)。
+
+| 想做什么 | 模块 |
+| --- | --- |
+| 实现可叠层、可驱散、按时触发和到期的效果 | [Buff](docs/buff.md) |
+| 定义主动技能、被动事件、条件、消耗与冷却 | [Skill](docs/skill.md) |
+| 计算暴击、穿透、元素抗性、护盾和实际伤害 | [Combat](docs/combat.md) |
+| 管理阶段、仇恨、技能轮换、狂暴和胜利 | [Boss](docs/boss.md) |
+| 保存实体与玩家进度、检查和迁移旧数据 | [Persistence](docs/persistence.md) |
+| 声明网络变量，验证服务端写入并监听客户端变化 | [Network](docs/network.md) |
+
 ## 运行彩石工坊
 
 [彩石工坊](examples/workshop/modmain.lua) 是一个完整的示例模组。用两块燧石制作一枚路标石，丢到地面时呈青色，收进背包后可以堆叠。模组选项还能把每次的产量改为两枚。
@@ -55,6 +70,14 @@ app:finish()
 3. 在新测试世界启用「FlintKit | 彩石工坊」，搜索「路标石」并试做一枚。联机时，主机和客户端都要安装同一版本。
 
 想知道物品如何进入游戏？对照看 [modmain.lua](examples/workshop/modmain.lua) 里的 `app:prefab_file(...)` 和[预制件文件](examples/workshop/scripts/prefabs/mdst_workshop_items.lua)里的 `export(...)`。前者收集定义，后者在游戏加载预制件时交给引擎。
+
+## 试玩遗迹回响
+
+[遗迹回响](docs/relics.md) 是一个独立的玩法模组。到洞穴档案馆击碎长蜈的宝石体节，让同色宝石接成三连。回到地表，建造回响祭坛，用七种宝石切换天气、昼夜、月相和植被规则，用燧石解除。
+
+运行 `make relics`，把 `dist/fk_relics/` 复制到游戏的 `mods/` 下。**建议新建带洞穴的测试世界**，启用「FlintKit | 遗迹回响」。Boss 会取代原版档案馆蜈蚣，火山和冰裂可能破坏基地。两项功能可分别关闭。
+
+[安装与祭品表](docs/relics.md) · [Boss 机制](docs/relic-boss.md) · [三种天气](docs/relic-weather.md) · [四种生态规则](docs/relic-ecology.md) · [模组入口](examples/relics/modmain.lua)
 
 ## 模块指南
 
@@ -67,6 +90,7 @@ app:finish()
 | 修改已有实体、组件、界面和状态图 | [游戏回调](docs/modules.md#游戏回调) |
 | 在客户端、服务端与世界分片之间传递消息 | [跨端消息](docs/modules.md#跨端消息) |
 | 定义食材标签和烹饪锅配方 | [食材与料理](docs/modules.md#食材与料理) |
+| 实现分节战斗、可存档的互斥世界规则或建筑预览 | [可选玩法模块](docs/architecture.md#可选玩法模块) |
 | 编写自己的模块，指定注册优先级 | [实现自定义模块](docs/architecture.md#实现自定义模块) |
 
 ## 本地验证

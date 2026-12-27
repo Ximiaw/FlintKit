@@ -35,6 +35,8 @@ local function prepare(ctx, c)
         for _, cooker in ipairs(cookers) do
             local entry = {}
             for k, v in pairs(recipe) do entry[k] = v end
+            -- DST 768999 的 CalculateRecipe 在抽取产物时直接读取 weight。
+            if entry.weight == nil then entry.weight = 1 end
             add(cooker, entry)
         end
     end

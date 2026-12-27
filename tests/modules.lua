@@ -122,6 +122,25 @@ test("cooking keeps each cooker independent and preserves ingredient flags", fun
     end)
 end)
 
+test("cooking supplies a numeric weight to DST without changing recipe templates", function()
+    local weights = {}
+    local env = { AddCookerRecipe = function(_, dish) weights[dish.name] = dish.weight end }
+    local function matches() return true end
+    local source = { name = "plain", test = matches }
+    mdst.new(env)
+        :add("cooking", { recipe = source })
+        :add("cooking", { recipe = { name = "light", test = matches, weight = 0.25 } })
+        :add("cooking", { recipe = { name = "zero", test = matches, weight = 0 } })
+        :finish()
+    assert(weights.plain == 1 and weights.light == 0.25 and weights.zero == 0)
+    assert(source.weight == nil)
+
+    local bad = mdst.new(env):add("cooking", { recipe = { name = "early", test = matches } })
+    bad:add("cooking", { recipe = { name = "bad", test = matches, weight = false } })
+    test.raises("recipe.weight", function() bad:finish() end)
+    assert(weights.early == nil and weights.bad == nil)
+end)
+
 test("preflight catches conflicting adapter text and invalid callable APIs", function()
     local env = { STRINGS = {}, AddRecipeFilter = true }
     local filter = { name = "demo", title = "Work", atlas = "demo.xml", image = "demo.tex" }

@@ -10,3 +10,11 @@ files["examples/workshop/modinfo.lua"] = {
         "all_clients_require_mod", "client_only_mod", "configuration_options",
     },
 }
+files["examples/relics/modmain.lua"] = {
+    read_globals = { "env", "GLOBAL", "GetModConfigData" },
+}
+files["examples/relics/modinfo.lua"] = files["examples/workshop/modinfo.lua"]
+files["examples/training/modmain.lua"] = {
+    read_globals = { "env", "GLOBAL" },
+}
+files["examples/training/modinfo.lua"] = files["examples/workshop/modinfo.lua"]
