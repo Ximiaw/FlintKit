@@ -1,5 +1,19 @@
-*
-!.gitignore
-!scripts/
-!scripts/core
-!scripts/core/**
+# Local tools and credentials
+/.agents/
+/.aws/
+/.codex/
+/.idea/
+/.vscode/
+*.swp
+*~
+.DS_Store
+.env
+.env.*
+
+# Build products and temporary DST files
+/build/
+/dist/
+/.luarocks/
+*.luac
+*.log
+*.zip
