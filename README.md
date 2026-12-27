@@ -118,7 +118,7 @@ app:finish()
 | [`$flintkit-mod`](.agents/skills/flintkit-mod/SKILL.md) | `$flintkit-mod 给 pine_camp 增加一条精炼配方，保留两种 API 写法并打包。` |
 | [`$flintkit-debug`](.agents/skills/flintkit-debug/SKILL.md) | `$flintkit-debug 排查压料机换档后，晚加入的玩家仍看到旧档位的问题。` |
 
-其他助手可以直接读取表中的 `SKILL.md`。要核对本地版本的接口，在仓库根目录执行 `lua5.1 tools/api.lua action`，省略模块名可列出全部模块。[查询范围与使用方法](docs/tools.md#本地-api-查询)
+其他助手可以直接读取表中的 `SKILL.md`。在仓库根目录运行 `lua5.1 tools/api.lua action` 查询安装方式、字段和对应测试。只知道方法名时，用 `lua5.1 tools/api.lua --find add_ingredient` 反查。[本地 API 查询](docs/tools.md#本地-api-查询) · [检查资源清单](docs/tools.md#检查模组资源) · [对照联机日志](docs/tools.md#对照客户端与专服日志)
 
 ### 参考与推荐
 
@@ -137,7 +137,7 @@ make check                           # 静态分析、测试、脚手架与七�
 make check LUA=lua5.4 LUAC=luac5.4    # Lua 5.4 兼容性
 ```
 
-最近一次[双客户端验收记录](docs/acceptance.md)列出了各模块的实测路径、已知问题和未覆盖范围。
+[框架双客户端验收](docs/acceptance.md)列出 34 个模块的代表路径与未覆盖范围。[咔哒蒸汽社专项验收](docs/automation-acceptance.md)记录了双人仓库同步、加工存档和地表与洞穴之间的实际往返。
 
 [CI](.github/workflows/ci.yml) 会执行上面的两段配方，并在模拟环境中加载成品包。发布前请在游戏中核对资源、存档和联机同步，参照[发布前检查清单](docs/migration.md#发布前检查)。
 

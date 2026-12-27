@@ -8,6 +8,12 @@ import subprocess
 import tempfile
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
+if __package__:
+    from . import flint_assets, flint_logs
+else:
+    import flint_assets
+    import flint_logs
+
 ROOT = Path(__file__).resolve().parents[1]
 DEMOS = {
     "workshop": "mdst_workshop", "training": "fk_training", "expedition": "fk_expedition",
@@ -136,7 +142,8 @@ def collect(project, demo=None):
     return slug, bundle
 
 
-def check(bundle, luac):
+def check(bundle, luac, rules=None):
+    flint_assets.check(bundle, rules)
     for name, data in bundle.items():
         if not name.endswith(".lua"):
             continue
@@ -167,7 +174,7 @@ def write_zip(out, slug, bundle):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    for cmd, desc in (("new", "新建双 API 项目"), ("check", "检查语法与文件结构"),
+    for cmd, desc in (("new", "新建双 API 项目"), ("check", "检查语法、资源与文件结构"),
                       ("pack", "生成独立 ZIP"), ("release", "生成七个隔离命名的示例 ZIP")):
         sub = commands.add_parser(cmd, help=desc)
         if cmd != "release":
@@ -176,17 +183,23 @@ def main():
             sub.add_argument("--luac", default=os.environ.get("LUAC", "luac5.1"))
         if cmd in ("pack", "release"):
             sub.add_argument("--out", type=Path, default=Path("dist/release"))
+    logs = commands.add_parser("logs", help="对照 DST 构建、模组加载和联机日志")
+    logs.add_argument("paths", type=Path, nargs="+", help="依次指定一个或多个客户端和专服日志文件")
+    logs.add_argument("--mod", help="要求每份日志均包含指定模组目录名的加载记录")
+    logs.add_argument("--json", action="store_true", help="输出不含原始日志的 JSON 摘要")
     args = parser.parse_args()
     try:
+        if args.command == "logs":
+            return flint_logs.report(args.paths, args.mod, args.json)
         if args.command == "new":
             new(args.project)
             return
         for demo in (DEMOS if args.command == "release" else [None]):
             project = ROOT / "examples" / demo if demo else args.project
             slug, bundle = collect(project, demo)
-            check(bundle, args.luac)
+            check(bundle, args.luac, flint_assets.manifest(project))
             if args.command == "check":
-                print(f"{slug} 的 {len(bundle)} 个文件通过结构与语法检查")
+                print(f"{slug} 的 {len(bundle)} 个文件通过结构、资源与语法检查")
             else:
                 write_zip(args.out, slug, bundle)
     except (ValueError, OSError) as exc:
@@ -194,4 +207,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

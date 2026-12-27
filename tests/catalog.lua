@@ -18,7 +18,7 @@ test("catalog: each installation snippet enables its module on a fresh app", fun
         for _, field in ipairs(entry.fields) do assert(fields[field], field) end
         for _, method in ipairs(entry.methods) do assert(type(builder[method]) == "function", method) end
         assert(app.state == "open" and #app.queue == 0)
-        for _, path in ipairs({ entry.source, entry.guide }) do
+        for _, path in ipairs({ entry.source, entry.guide, "tests/" .. entry.suite .. ".lua" }) do
             local file = assert(io.open(path))
             assert(file:read(1))
             file:close()

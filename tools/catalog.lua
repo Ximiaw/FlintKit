@@ -8,6 +8,9 @@ local topics = {
     party = "social", dialogue = "social", action = "interaction", effects = "interaction", stategraph = "interaction",
 }
 
+-- 多个模块可能共用一个测试套件。建筑预览和世界规则的说明在架构文档内。
+local suites = { placers = "regimes", regimes = "regimes" }
+
 local function keys(t)
     local result = {}
     for key in pairs(t) do result[#result + 1] = key end
@@ -48,6 +51,7 @@ function Catalog.read()
             methods = keys(entry.adapter.methods),
             source = "scripts/mdst/" .. name .. ".lua",
             guide = "docs/" .. (topics[name] or name) .. ".md",
+            suite = suites[name] or topics[name] or name,
         }
     end
     return names, modules

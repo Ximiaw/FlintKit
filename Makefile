@@ -78,6 +78,7 @@ release:
 	python3 -B tools/flint.py release --luac $(LUAC)
 
 test-tools: release
+	python3 -B -m unittest discover -s tests -p 'test_*.py'
 	LUA=$(LUA) LUAC=$(LUAC) python3 -B tests/cli.py
 
 .PHONY: hints
