@@ -79,12 +79,13 @@ app:finish()
 
 1. 从 [GitHub Actions](https://github.com/Ximiaw/FlintKit/actions/workflows/ci.yml) 选择目标分支的成功构建，下载并解开 `FlintKit-Demos` 附件。也可以在仓库根目录执行 `make release`，从 `dist/release/` 取包。
 2. 将选中的模组 ZIP 解压到 `mods/`。例如彩石工坊应有 `mods/mdst_workshop/modinfo.lua`。联机时服务器和客户端安装同一版本。
-3. 在独立测试存档中启用模组。六个示例默认使用配置表，可在模组配置中切换为链式写法，重载世界后生效。[对照两种写法的源码](docs/api.md#在六个示例中切换)
+3. 在独立测试存档中启用模组。七个示例默认使用配置表，可在模组配置中切换为链式写法，重载世界后生效。[对照两种写法的源码](docs/api.md#在七个示例中切换)
 
 | 示例与指南 | 进游戏后先试什么 | 独立安装包 | 源码 |
 | --- | --- | --- | --- |
 | 彩石工坊 | 用两块燧石制作路标石，观察地面外观和背包堆叠 | `mdst_workshop.zip` | [配方与物品](examples/workshop/modmain.lua) |
 | [共鸣训练场](docs/training.md) | 点左上角双剑，召唤晶柱，再次共鸣破盾、蓄力 | `fk_training.zip` | [玩家技能](examples/training/scripts/fk_training/player.lua) |
+| [咔哒蒸汽社](examples/automation/README.md) | 建锅炉仓、收割机和压料机，把草自动做成绳 | `fk_automation.zip` | [工序与调度](examples/automation/scripts/fk_automation/production.lua) |
 | [烽火驿站](docs/beacon.md) | 用两根树枝建驿站，右键「问询」换燧石或组队 | `fk_beacon.zip` | [对话与组队](examples/beacon/scripts/fk_beacon/social.lua) |
 | [星火远征](docs/expedition.md) | 在新地表世界点左上角书本，接委托、强化装备、挑战遗迹 | `fk_expedition.zip` | [远征手册](examples/expedition/scripts/fk_expedition/panel.lua) |
 | [档案馆试炼](examples/archive/README.md) | 到洞穴解密台击碎宝石体节，让同色三连消除 | `fk_archive_trial.zip` | [独立入口](examples/archive/modmain.lua) |
@@ -115,7 +116,7 @@ app:finish()
 ```sh
 lua5.1 tests/run.lua                 # 全部离线测试
 lua5.1 tests/run.lua docs dual       # 文档示例与两种 API 的一致性
-make check                           # 静态分析、测试、脚手架与六个示例的双写法验收
+make check                           # 静态分析、测试、脚手架与七个示例的双写法验收
 make check LUA=lua5.4 LUAC=luac5.4    # Lua 5.4 兼容性
 ```
 

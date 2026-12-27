@@ -19,3 +19,4 @@
 *.zip
 __pycache__/
 *.pyc
+!examples/automation/anim/*.zip

@@ -18,7 +18,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y python3 lua${{ matrix.lua }} lua-check
-      - name: Syntax, lint, tests and both API styles for six packaged mods
+      - name: Syntax, lint, tests and both API styles for seven packaged mods
         run: make check LUA=lua${{ matrix.lua }} LUAC=luac${{ matrix.lua }}
       - name: Upload LuaLS declarations
         if: matrix.lua == '5.1'
@@ -37,6 +37,7 @@ jobs:
             dist/release/fk_training.zip
             dist/release/fk_expedition.zip
             dist/release/fk_beacon.zip
+            dist/release/fk_automation.zip
             dist/release/fk_relics.zip
             dist/release/fk_archive_trial.zip
           if-no-files-found: error

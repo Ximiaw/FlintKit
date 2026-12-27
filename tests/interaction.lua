@@ -62,8 +62,11 @@ end
 test("scene collection merges all actions for one component and respects explicit left clicks", function()
     local app, e, kit = world()
     local player, target = actors()
-    app:action():new(declare("talk")):set_right(false):set_priority(3):set_distance(2):finish()
-    app:add_many("action", { declare("ask"), declare("rest") })
+    app:action():new(declare("talk")):set_right(false):set_invalid_hold_action(true)
+        :set_priority(3):set_distance(2):finish()
+    local ask = declare("ask")
+    ask.invalid_hold_action = false
+    app:add_many("action", { ask, declare("rest") })
     app:finish()
     local collect = e.collectors.SCENEinspectable
     local left, right = {}, {}
@@ -72,6 +75,7 @@ test("scene collection merges all actions for one component and respects explici
     assert(#left == 1 and left[1] == kit.action.definitions.talk and left[1].rmb == false)
     assert(left[1].priority == 3 and left[1].distance == 2)
     assert(#right == 2 and right[1] == e.ACTIONS.ASK and right[2] == e.ACTIONS.REST)
+    assert(left[1].invalid_hold_action and right[1].invalid_hold_action == false and not right[2].invalid_hold_action)
     assert(e.handlers["wilson/TALK"].state == "doshortaction")
     assert(e.handlers["wilson_client/TALK"].action == left[1])
 end)
@@ -167,6 +171,9 @@ test("action and stategraph preflight rejects duplicate handlers, missing APIs a
         app:stategraph():new():set_graph("wilson"):add_handler({ action = "gone", state = "idle" }):finish()
     end)
     fails("action.distance", function(app) app:action():new(declare("far")):set_distance(5) end)
+    fails("action.invalid_hold_action", function(app)
+        app:action():new(declare("bad")):set_invalid_hold_action(1)
+    end)
     fails("action.kind", function(app) app:add("action", declare("bad", "bad")) end)
     fails("AddComponentAction", function(_, e) e.AddComponentAction = nil end)
     fails("conflicting STRINGS", function(app)

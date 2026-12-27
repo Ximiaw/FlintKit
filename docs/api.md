@@ -86,7 +86,7 @@ app:finish()
 | [dungeon](dungeon.md) | id radius repeatable can_enter on_fail reward rooms | room | — |
 | [ui](ui.md) | id title icon x y width columns interval open pages rows actions meter list group scale anchor wake events | page row action event | — |
 | [worldgen](worldgen.md) | id tiles rooms tasks patches | tile room task patch | — |
-| [action](interaction.md) | id label kind component right priority distance range available guard perform graphs | graph | — |
+| [action](interaction.md) | id label kind component right priority distance range invalid_hold_action available guard perform graphs | graph | — |
 | [stategraph](interaction.md) | graph states events handlers | state event handler | — |
 | [effects](interaction.md) | id prefab side offset follow scale duration sound configure | — | — |
 | [component](runtime.md) | id replica prefabs init cleanup | prefab | — |
@@ -105,12 +105,13 @@ app:finish()
 | [配方](recipes.md) | `:add_ingredient(name, amount)`、`:set_config(config)`、`:set_filters(filters)`、`:add_filter(filter)` |
 | [制作分类](recipes.md) | `:set_name(name)`、`:set_icon(atlas, image, size)` |
 
-## 在六个示例中切换
+## 在七个示例中切换
 
 在模组配置中选择「示例 API 写法」，重新载入世界。专服可在对应模组的 `configuration_options` 中设置 `api_style = "chain"` 或 `api_style = "table"`。保持两端版本一致。地图生成用独立入口，已有世界不会重新生成地皮。新建世界可以验证两种生成路径。
 
 | 示例 | 建议对照的源文件 |
 | --- | --- |
+| 咔哒蒸汽社 | [建筑、工序与联机换档](../examples/automation/scripts/fk_automation/machines.lua) |
 | 烽火驿站 | [交互和特效](../examples/beacon/scripts/fk_beacon/interaction.lua)、[交易](../examples/beacon/scripts/fk_beacon/runtime.lua)、[对话和组队](../examples/beacon/scripts/fk_beacon/social.lua) |
 | 彩石工坊 | [路标石与配方](../examples/workshop/modmain.lua)，适合从这里开始 |
 | 共鸣训练场 | [三个技能与批量声明](../examples/training/scripts/fk_training/player.lua)、[晶柱阶段](../examples/training/scripts/fk_training/guardian.lua) |
@@ -118,7 +119,7 @@ app:finish()
 | 遗迹回响 | [祭坛、配方和建筑预览](../examples/relics/scripts/fk_relics/altar.lua)、[天气](../examples/relics/scripts/fk_relics/weather.lua) |
 | 档案馆试炼 | [解密台钩子](../examples/relics/scripts/fk_relics/boss.lua)、[护符](../examples/relics/scripts/fk_relics/boss/rewards.lua)，与遗迹回响共享战斗逻辑 |
 
-运行 `lua5.1 tests/run.lua builders dual` 验证两种写法的配置字段、回调来源、优先级和顺序。`make check` 还会按两种写法分别加载六个成品包。
+运行 `lua5.1 tests/run.lua builders dual` 验证两种写法的配置字段、回调来源、优先级和顺序。`make check` 还会按两种写法分别加载七个成品包。
 
 ## 给自己的模块提供链式方法
 

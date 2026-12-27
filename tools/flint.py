@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DEMOS = {
     "workshop": "mdst_workshop", "training": "fk_training", "expedition": "fk_expedition",
     "relics": "fk_relics", "archive": "fk_archive_trial", "beacon": "fk_beacon",
+    "automation": "fk_automation",
 }
 ROOT_FILES = ("modmain.lua", "modinfo.lua", "modworldgenmain.lua", "modicon.tex", "modicon.xml",
               "mod.manifest", "README.md", "LICENSE")
@@ -167,7 +168,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     for cmd, desc in (("new", "新建双 API 项目"), ("check", "检查语法与文件结构"),
-                      ("pack", "生成独立 ZIP"), ("release", "生成六个隔离命名的示例 ZIP")):
+                      ("pack", "生成独立 ZIP"), ("release", "生成七个隔离命名的示例 ZIP")):
         sub = commands.add_parser(cmd, help=desc)
         if cmd != "release":
             sub.add_argument("project", type=Path, help="模组目录")

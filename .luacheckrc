@@ -27,3 +27,10 @@ files["examples/archive/modmain.lua"] = files["examples/relics/modmain.lua"]
 files["examples/archive/modinfo.lua"] = files["examples/workshop/modinfo.lua"]
 files["examples/beacon/modmain.lua"] = files["examples/training/modmain.lua"]
 files["examples/beacon/modinfo.lua"] = files["examples/workshop/modinfo.lua"]
+files["examples/automation/modmain.lua"] = files["examples/training/modmain.lua"]
+files["examples/automation/modinfo.lua"] = {
+    globals = {
+        "name", "description", "author", "version", "api_version", "dst_compatible", "icon", "icon_atlas",
+        "all_clients_require_mod", "client_only_mod", "configuration_options",
+    },
+}
