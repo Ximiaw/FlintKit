@@ -109,12 +109,13 @@ test("invalid recipes prevent earlier filter and string registration", function(
 end)
 
 test("filter names are case insensitive and engine registrations are protected", function()
-    local app, env, calls = setup()
+    local app, _, calls = setup()
     app:add("filters", { name = "mdst", atlas = "a.xml", image = "a.tex" })
     app:add("filters", { name = "MDST", atlas = "b.xml", image = "b.tex" })
     test.raises("duplicate filter MDST", function() app:finish() end)
     assert(#calls == 0)
 
+    local env
     app, env, calls = setup()
     env.GLOBAL.CRAFTING_FILTERS = { TOOLS = {} }
     app:filters():new({ name = "tools", atlas = "a.xml", image = "a.tex" }):finish()

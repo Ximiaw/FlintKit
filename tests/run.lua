@@ -1,5 +1,6 @@
 -- Run from the repository root. Never look for a system-wide copy of mdst.
-package.path = "./scripts/?.lua;./?.lua"
+local root = os.getenv("MDST_EXAMPLE") or "."
+package.path = root .. "/scripts/?.lua;./?.lua"
 local test = require("tests.test")
 local suites = #arg > 0 and arg or {
     "application", "modules", "prefabs", "character", "recipes", "example",

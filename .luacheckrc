@@ -1,0 +1,12 @@
+std = "lua51"
+max_line_length = 120
+files["tests/prefabs.lua"] = { self = false }
+files["examples/workshop/modmain.lua"] = {
+    read_globals = { "env", "TUNING", "GetModConfigData" },
+}
+files["examples/workshop/modinfo.lua"] = {
+    globals = {
+        "name", "description", "author", "version", "api_version", "dst_compatible",
+        "all_clients_require_mod", "client_only_mod", "configuration_options",
+    },
+}
