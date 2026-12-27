@@ -15,6 +15,18 @@ local function snippets(path)
     return blocks
 end
 
+test("migration guide: modmain and the prefab file publish a single item", function()
+    local blocks = snippets("docs/migration.md")
+    local env = {
+        Prefab = function(name, factory) return { name = name, factory = factory } end,
+        CreateEntity = error, MakeInventoryPhysics = error,
+    }
+    blocks[1](env)
+    assert(#env.PrefabFiles == 1 and env.PrefabFiles[1] == "garden_items")
+    local items = { blocks[2](env) }
+    assert(#items == 1 and items[1].name == "garden_pin" and type(items[1].factory) == "function")
+end)
+
 test("README: each API registers the same single rope recipe", function()
     local blocks = snippets("README.md")
     assert(#blocks == 2)

@@ -6,6 +6,8 @@
 
 也可在「FlintKit | 遗迹回响」中开启「档案馆长节蜈蚣」。**两个版本只启用一份长蜈。** 自然遭遇要求世界启用洞穴并生成远古档案馆。活着的玩家进入解密台中心 10 个世界单位内，长蜈从洞口钻出，沿边长 12 的正方形围住解密台。开战无需先给档案馆供电。
 
+在高柱遮挡战场时，可旋转视角再选目标。两人靠近时可能看到重复的战斗提示，详见[双客户端验收记录](acceptance.md)。
+
 **请用单独的测试存档。** 开启该选项后，服务器会移除原版档案馆蜈蚣和它的空壳，包括旧档加载和其他模组生成的同名实体。关闭选项不会恢复已移除并保存的个体。解密台仍保留原版交互。
 
 ## 怎样击败它
@@ -72,7 +74,7 @@
 | `boss/lanes.lua` | 场地坐标、预警时序、命中判定与效果 |
 | `boss/view.lua` | 注册联网体节、宝石、洞口与预警等表现，复用游戏本地动画 |
 
-解密台的 `fk_arena` 管理一场战斗。未完成时写入 `fk_archive` 体节快照与 `fk_trial` 阶段起点、分数和怒气。旧档从当前进度开始计分。已通关只写 `fk_archive_won` 完成标记。读取未完成的战斗后，玩家靠近时重新出洞。临时实体、移动进度、预警和攻击计时不持久化。完成时世界收到 `fk_archive_defeated` 事件，参数 `data.anchor` 指向解密台，`data.score` 是最终团队分数。
+解密台的 `fk_arena` 管理一场战斗。未完成时写入 `fk_archive` 体节快照与 `fk_trial` 阶段起点、分数和怒气。缺少任一记录时不恢复战斗，玩家下次靠近时从 200 节开始。已通关只写 `fk_archive_won` 完成标记。读取未完成的战斗后，玩家靠近时重新出洞。临时实体、移动进度、预警和攻击计时不持久化。完成时世界收到 `fk_archive_defeated` 事件，参数 `data.anchor` 指向解密台，`data.score` 是最终团队分数。
 
 本机 DST 的 `scripts.zip` 中，`prefabs/archive_orchestrina_main.lua` 和 `prefabs/archive_centipede.lua` 提供锚点和原版实体名。动画和特效接口参考 `prefabs/shadowthrall_centipede.lua`、`gem.lua`、`tentacle_pillar_hole.lua`、`reticuleaoe.lua`、`deer_fx.lua`、`groundpoundringfx.lua`、`alterguardian_laser.lua` 和 `sporecloud.lua`。伤害、冻结和减速接口参考 `components/health.lua`、`freezable.lua` 和 `locomotor.lua`。战斗倍率参考 `components/combat.lua`，护符和装备栏参考 `prefabs/amulet.lua` 及 `components/equippable.lua`。
 

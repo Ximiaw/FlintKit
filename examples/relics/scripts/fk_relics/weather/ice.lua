@@ -119,13 +119,13 @@ return function(app, G, chain)
         app:prefabs():new()
             :set_prefab_name("fk_frost_vein"):set_name("冰脉")
             :set_describe("敲碎后请立刻离开冰面！"):set_bank("ice_boulder"):set_build("ice_boulder")
-            :set_animation("low"):set_prefabs(prefabs):set_component(components):set_common_postinit(common_init)
+            :set_animation("low"):set_prefabs(prefabs):set_components(components):set_common_postinit(common_init)
             :set_master_postinit(server_init):finish()
     else
         app:add("prefabs", {
             prefab_name = "fk_frost_vein", name = "冰脉", describe = "敲碎后请立刻离开冰面！",
-            banks = "ice_boulder", build = "ice_boulder", animation = "low", prefabs = prefabs,
-            component = components, common_postinit = common_init, master_postinit = server_init,
+            bank = "ice_boulder", build = "ice_boulder", animation = "low", prefabs = prefabs,
+            components = components, common_postinit = common_init, master_postinit = server_init,
         })
     end
     return {

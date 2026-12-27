@@ -11,14 +11,17 @@ Trial.bonuses = {
     { score = 24, items = { "opalpreciousgem" }, label = "彩虹宝石" },
 }
 
-function Trial.new(chain, saved)
-    -- An older save starts with its existing progress safely banked.
-    saved = saved or {}
-    local checkpoint = saved.checkpoint and Chain.load(saved.checkpoint) or chain
+function Trial.new(chain)
+    return setmetatable({ checkpoint = chain:save(), bank = 0, score = 0, rage = 0 }, Trial)
+end
+
+function Trial.load(chain, saved)
+    check.type(saved, "table", "trial")
+    local checkpoint = Chain.load(check.type(saved.checkpoint, "table", "checkpoint"))
     assert(checkpoint.phase == chain.phase and #checkpoint.parts >= #chain.parts, "invalid trial checkpoint")
-    local score = check.number(saved.score or 0, "score", 0)
-    local bank = check.number(saved.bank or 0, "bank", 0, score)
-    local rage = check.number(saved.rage or 0, "rage", 0, 2)
+    local score = check.number(saved.score, "score", 0)
+    local bank = check.number(saved.bank, "bank", 0, score)
+    local rage = check.number(saved.rage, "rage", 0, 2)
     assert(score % 1 == 0 and bank % 1 == 0 and rage % 1 == 0, "invalid trial counters")
     return setmetatable({
         checkpoint = checkpoint:save(), bank = bank, score = score, rage = rage,

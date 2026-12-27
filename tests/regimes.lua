@@ -71,11 +71,19 @@ test("regimes: invalid declaration never partially installs rules", function()
     end
 end)
 
+test("placers: missing prefab file prevents construction", function()
+    local env = { MakePlacer = function() error("unexpected placer") end }
+    local app = mdst.new(env):use("placers", require("mdst.placers"), 42)
+    app:add("placers", { name = "one", bank = "test", build = "test", animation = "idle" })
+    test.raises("prefab_file", function() app:finish() end)
+    assert(not env.PrefabFiles)
+end)
+
 test("placers: name collisions with prefabs fail before engine registration", function()
     local app = mdst.new({
         Prefab = function() error("unexpected prefab") end,
         MakePlacer = function() error("unexpected placer") end,
     }):prefab_file("duplicate_test"):use("placers", require("mdst.placers"), 42)
-    app:add("prefabs", { prefab_name = "one", fn = print }):add("placers", { name = "one" })
+    app:add("prefabs", { prefab_name = "one", factory = print }):add("placers", { name = "one" })
     test.raises("duplicate prefab one", function() app:finish() end)
 end)

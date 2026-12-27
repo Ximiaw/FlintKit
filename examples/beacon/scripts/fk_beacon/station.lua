@@ -20,14 +20,14 @@ return function(app, G, chain)
     if chain then
         app:prefabs():new():set_prefab_name("fk_beacon"):set_info(name, info):set_prefabs(deps)
             :set_tags(tags):set_bank(bank):set_build(bank):set_animation("idle")
-            :set_component(parts):set_common_postinit(common):set_master_postinit(master):finish()
+            :set_components(parts):set_common_postinit(common):set_master_postinit(master):finish()
         app:placers():new():set_name("fk_beacon_placer"):set_bank(bank):set_build(bank):set_animation("idle"):finish()
         app:recipes():new():set_name("fk_beacon"):add_ingredient("twigs", 2)
             :set_config(config):set_description(desc):add_filter("STRUCTURES"):finish()
     else
         app:add("prefabs", {
             prefab_name = "fk_beacon", name = name, describe = info, prefabs = deps, tags = tags,
-            banks = bank, build = bank, animation = "idle", component = parts,
+            bank = bank, build = bank, animation = "idle", components = parts,
             common_postinit = common, master_postinit = master,
         })
         app:add("placers", { name = "fk_beacon_placer", bank = bank, build = bank, animation = "idle" })

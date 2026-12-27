@@ -1,62 +1,45 @@
-# 从旧版 core 迁移
+# 升级与发布
 
-[回到首页](../README.md) · [应用生命周期](architecture.md)
+[回到首页](../README.md) · [应用生命周期](architecture.md) · [方法速查](api.md)
 
-## 交互模块与新版界面
+## 本次破坏性变更
 
-同步替换 `mdst.lua` 与整个 `mdst/`。不安装 `mdst.gameplay` 的应用仍可按原入口加载。服务端 RPC 的 `params`、`interval` 和 UI 的 `list`、`group`、`events`、`wake` 都是可选项。旧面板保留独立布局。若把多个面板放进同一组，展开其中一个会收起其他面板。
+完整替换模组中的 `scripts/mdst.lua` 和 `scripts/mdst/`，删除 `scripts/core/`。同时更新专服与客户端。使用多个示例时，优先安装 [`make release` 生成的独立包](tools.md)，避免混用不同版本的 Lua 模块。
 
-共鸣训练场 0.2.0 改用双剑图标打开面板，再点「召唤 / 共鸣」。星火远征 0.3.0 和烽火驿站使用同一组。训练和远征沿用原存档格式与操作名。若同时加载多个示例，请同步更新所有示例内的框架副本和双端模组，避免先加载的旧版 Lua 模块缓存影响其他模组。
+应用入口统一为 `require("mdst").new(env, args)`。配置表和链式声明可以混用。注册预制件、角色或放置预览时，必须指定导出文件。下面展示两个文件如何配对。
 
-## 更新两种声明 API
-
-完整替换 `scripts/mdst.lua` 和 `scripts/mdst/`，包括新增的 `mdst/methods.lua`。旧 `app:add`、`app:module`、`:new(template)` 和 `core.application` 可继续使用。新装扩展会在空闲的同名应用字段上提供构建器入口，业务数据请放在参数表或实体上。`prefabs:set_fn` 保留主模拟端回调语义，原生工厂可用 `:set_factory(fn)`。
-
-六个示例新增 `api_style`，缺省为 `"table"`，可切换为 `"chain"`。入口只执行一条路径。切换后重载即可，角色进度、网络字段、预制件名和存档版本不变。另见[方法表和对照示例](api.md)。
-
-## 入口与链式写法
-
-保留 `scripts/core/` 时，原有的连续链仍可运行。
+`modmain.lua`
 
 ```lua
-local app = require("core.application"):init(env):args({ speed = 1.1 })
-app:character():new()
-    :set_info("garden_ember", "FEMALE")
-    :set_status(120, 160, 180)
-    :set_monicker("余烬")
-    :finish()
+local app = require("mdst").new(env):prefab_file("garden_items")
+app:add("prefabs", {
+    prefab_name = "garden_pin", bank = "flint", build = "flint", animation = "idle",
+    inventory_item = true, components = { "stackable" },
+})
+require("mdst.audit").check(app)
 app:finish()
 ```
 
-新入口写成 `local app = require("mdst").new(env, { speed = 1.1 })` 即可。上例角色仍需提供对应资源，见[角色指南](character.md)。
+`scripts/prefabs/garden_items.lua`
 
-| 旧用法 | 迁移建议 |
+```lua
+return require("mdst").export("garden_items")
+```
+
+| 涉及的声明 | 当前写法 |
 | --- | --- |
-| 先 `local app = require("core.application")`，单独调用 `app:init(env)` 并忽略返回值 | 保存 `init` 返回的新实例。每次初始化有独立队列和参数 |
-| 直接调用 `core.character.init/start/load_game` 或访问 `data`、`STACK` | 这些内部接口已移除。两个旧模块路径现在返回适配器，声明请用应用入口 |
-| 依赖配置表上挂载的方法、回调里再修改声明 | 构建器和配置分离。回调收到普通配置表，实例数据放在实体或组件上 |
-| 每次 `finish` 后在同一个应用上追加 | 一次声明、统一提交。成功后的重复提交无操作，新增内容要在提交前完成 |
-| 旧版 `set_fn` 同时初始化两端 | `set_fn` 只处理主模拟端。标签、外观与网络变量放入 `set_common_postinit` |
-| 直接传 `{ fn = factory }` | 保留原生工厂语义，函数须返回实体、处理网络及组件，不能与自动构造步骤混用 |
-| 使用空的角色初始化回调激活内置行为 | 属性和标签默认生效。空回调可删除 |
-| 小地图只传 XML | `set_mini_map_icon(atlas, icon)` 第二个参数是实际图集元素，默认取角色 ID 加 `.png` |
-| 手动在初始化中再次发起始物品 | 删除重复发放逻辑。框架写入新生清单，由游戏处理发放 |
-| 范围伤害过滤函数没有返回值 | 明确返回布尔值，参数顺序为候选目标、攻击者、配置、应用参数 |
-| 旧配置依赖 `false` 被忽略或 0 被替换 | 显式布尔值保留。零值是否合法取决于字段，例如伤害倍率允许 0，攻击间隔必须大于 0 |
-| 料理省略了 `recipe.weight` | 现在注册时自动补 1，不修改原表。旧版可显式填 1，避免 DST 768999 的 `scripts/cooking.lua` 在 `CalculateRecipe` 中对空值执行运算 |
+| 预制件外观与组件 | `bank` 和 `components` 对应 `set_bank(name)` 和 `set_components(list)`。后者替换整个数组，追加一项用 `add_component(name, init)` |
+| 预制件初始化 | 两端共用逻辑放在 `common_postinit`，服务端组件就绪后执行 `master_postinit`。完全接管创建过程用 `factory` 或 `set_factory(fn)` |
+| 物品图标 | 使用 `set_inventory_item(atlas, image)`。配置表中设置图标时需启用 `inventory_item` 或 `equippable` |
+| 角色初始物品 | `start_items` 只接受物品 ID 数组。使用重复 ID 声明数量，图标由物品自行配置 |
 
-## 档案馆试炼与遗迹回响 0.2.0
+可在预检前用 [字段检查器](tools.md#配置字段检查) 发现不再使用的顶层字段。其他模块仍按各自的字段表声明，例如动作的 `component` 和钩子的 `fn`。
 
-- `make archive` 可单独构建长蜈。若同时使用遗迹回响提供地表规则，在遗迹回响中关闭 `boss`。两端更新到同版，先备份存档。若要移除地表规则，先按下节步骤解除献祭。
-- 旧 `fk_archive` 按现有体节和生命建立阶段起点，从零分开始，不补发已跨过的阶段奖励。旧 `fk_archive_won` 继续生效。新版存档额外保存 `fk_trial`，降级会丢失计分和回退进度。停用所有长蜈模块可能丢失棱镜之心。
-- 此前离场会无限暂停。现在全员离开 30 秒会丢失本阶段进度。`hints` 默认开启。详见[奖惩与存档](relic-boss.md)。
-- `chain:kill` 保留原字段，新增 `matches` 数组。`fk_archive_defeated` 事件增加 `score`，旧监听函数可继续只读 `anchor`。
+## 存档与世界
 
-## 接入遗迹回响
-
-现有应用无需改动。`mdst.chain`、`mdst.regimes`、`mdst.placers` 均为[可选模块](architecture.md#可选玩法模块)。框架本身不注册 Boss 或改动世界。要运行整套玩法，使用 `make relics` 的独立模组包，保留其 `scripts/components/` 和 `scripts/prefabs/` 入口。
-
-旧存档开启 Boss 会移除已生成的档案馆蜈蚣和空壳。停用地表规则前，先让所有玩家回到陆地，向祭坛献燧石，等冰裂结束后保存。直接停用模组会跳过退出回调，可能留下冰面、时钟或降水状态。参见[安装与验证](relics.md)。
+- 档案馆试炼与遗迹回响只能由其中一个模组接管长蜈。未完成的战斗需要同时保存 `fk_archive` 和 `fk_trial`。缺少其中一项时，下一场从 200 节开始。已通关的解密台使用 `fk_archive_won` 标记。
+- 开启长蜈会移除原版档案馆蜈蚣和空壳。停用地表规则前，先让所有玩家回到陆地，向祭坛献燧石，等冰裂结束后保存。直接停用可能留下冰面、时钟或降水状态。详见[遗迹回响](relics.md)。
+- 自定义世界生成请使用新的测试世界。修改模组自己的存档结构时，使用[版本迁移](persistence.md)逐版转换数据，单独测试保存、读档和失败处理。
 
 ## 排查错误
 
@@ -67,10 +50,11 @@ app:finish()
 | `missing DST API` | 是否传入正确的 `env`、是否在 `modmain.lua` 初始化、目标游戏版本是否提供该 API |
 | `duplicate prefab` | 角色和皮肤名也占用预制件 ID，包含自动生成的 `_none` |
 | `conflicting STRINGS path` | 同一文案是否同时由独立 strings 和领域模块设置，父路径是否被写成了文本 |
+| `app:prefab_file(id) is required` | 在 `prepare` 或 `finish` 之前指定导出文件名 |
 | `no pending prefab file` | 检查 `prefab_file`、文件名和 `export` 参数是否完全一致。检查是否手工重复添加了 PrefabFiles |
 | `pending prefab file` | 另一个应用尚未导出同名文件，或上次加载中断。使用唯一前缀并重新启动测试环境 |
 | `application is failed` | 查阅第一次错误。注册阶段可能已经部分修改引擎，避免继续使用失败实例 |
-| 图标空白、物品不可见 | 逐一核对资产路径大小写、图集元素、动画 bank/build 和依赖，优先使用 PrefabFiles |
+| 图标空白、物品不可见 | 逐一核对资产路径大小写、图集元素、动画 bank/build 和依赖 |
 | 客户端索引空组件 | 检查组件操作是否在主模拟端，需同步的数据应走游戏副本和网络变量 |
 
 ## 发布前检查
@@ -82,27 +66,3 @@ app:finish()
 5. 涉及分片时测试进出洞穴和分片重连。涉及自定义 RPC 时测试无效参数被拒绝。最后与预期同时安装的其他模组一起验证。
 
 框架不会检查所有第三方模组 ID、图片内容、组件实现和真实游戏存档。离线测试通过仅代表模拟的接口契约成立。
-
-## 引入六个基础模块
-
-这六个模块按需启用，现有 `mdst.new`、`app:use`、角色属性和遗迹回响保持原有行为。更新时完整替换框架目录，按[接入说明](architecture.md#基础玩法模块)安装所需模块。如果已有同名扩展，可以手动选择新的注册名，避免重复安装。
-
-- Combat 的防御只应用于显式调用 `hit` 的攻击。原版伤害、角色攻击倍率及原有 Boss 脚本不会被自动替换。
-- 旧档缺少新槽时从默认值开始。调整版本时为每一个旧版本提供迁移函数。变更 Boss 技能顺序后检查游标和剩余时间。
-- 调整 Network 变量名、顺序或类型时，所有端要同步更新并重启。Network 负责实体复制，RPC 仍负责传递请求，两者都不会自动保存进度。
-
-## 引入冒险模块
-
-现有应用无需调整优先级。安装 `mdst.adventure` 时，只选择尚未手工注册的模块。`mdst.worldgen` 单独放在地图入口。升级时请同时更新 `mdst.lua` 和 `mdst/`。旧地图不会生成新任务区域，使用自定义地皮前先建独立测试档。
-
-星火远征使用 `mdst_save_fk_explorer` 第 1 版槽，保存装备、职业、商店、任务、副本及返回点。业务加载异常时启用 [protect_load](persistence.md) 保留原记录，其他应用默认沿用原来的异常传播方式。更换装备 ID、任务目标、职业分支或房间顺序前，请提高存档版本并写迁移函数。副本进度只能恢复到新建的空闲控制器上。
-
-## 原生面板与远征手册
-
-单页面声明仍使用 `rows`、`actions` 和 `meter`，默认换为游戏卷边窗框和标准按钮。窗口在标题下方展开，旧布局需预留边框和顶部装饰。需要分组时改用 [pages](ui.md)，收起状态用 `open = false` 指定。
-
-星火远征默认只显示书本。服务端新增同步挑战、任务、返回点和穿戴状态的字段，按钮据此切换文本和可用性。客户端和专服必须同时更新，原有玩家存档无需迁移。短提示在约 4 秒后恢复为本页说明。
-
-## 开发期检查与独立包
-
-`mdst.audit` 是主动调用的检查器。仅替换框架文件不会拒绝已有模组的额外顶层键。生成的 LuaLS 声明只给编辑器使用，避免把它加入游戏目录。`make release` 为每个示例分配独立加载路径，`make beacon` 等开发目录保留原路径。替换时请选择同一套包并完整替换模组目录，切勿覆盖式混放新旧脚本。详见[工具指南](tools.md)。

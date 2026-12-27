@@ -37,21 +37,23 @@ test("independent instances, stable priority order and idempotent finish", funct
     test.raises("finished", function() builder:new() end)
 end)
 
-test("legacy init and builder chaining use separate contexts", function()
-    local old = require("core.application")
-    local function fixture()
-        local records = {}
-        return {
-            Prefab = function(id) return id end,
-            RegisterPrefabs = function(id) records[#records + 1] = id end,
-        }, records
-    end
-    local a, first = fixture()
-    local b, second = fixture()
-    local open = old:init(a):args():prefabs():new({ fn = print }):set_prefab_name("sample")
-    old:init(b):args():prefabs():new({ fn = print }):set_prefab_name("other"):finish():finish()
+test("interleaved builders publish separate prefab files", function()
+    local function prefab(id) return id end
+    local a = mdst.new({ Prefab = prefab }):prefab_file("sample_first")
+    local b = mdst.new({ Prefab = prefab }):prefab_file("sample_second")
+    local open = a:prefabs():new({ factory = print }):set_prefab_name("sample")
+    b:prefabs():new({ factory = print }):set_prefab_name("other"):finish():finish()
     open:finish():finish()
-    assert(#first == 1 and first[1] == "sample" and second[1] == "other")
+    assert(mdst.export("sample_first") == "sample")
+    assert(mdst.export("sample_second") == "other")
+end)
+
+test("prefab declarations require a file before registration", function()
+    local calls = 0
+    local env = { STRINGS = {}, Prefab = function() calls = calls + 1 end }
+    local app = mdst.new(env):add("prefabs", { prefab_name = "one", name = "One", factory = print })
+    test.raises("prefab_file", function() app:finish() end)
+    assert(calls == 0 and not env.PrefabFiles and not next(env.STRINGS))
 end)
 
 test("preflight failure identifies original index and prevents partial registration", function()
@@ -104,9 +106,8 @@ test("reserved prefab names collide across modules before registration", functio
     local calls = 0
     local app = mdst.new({
         Prefab = function() calls = calls + 1 end,
-        RegisterPrefabs = function() calls = calls + 1 end,
-    })
-    app:add("character", { name = "sample" }):add("prefabs", { prefab_name = "sample", fn = print })
+    }):prefab_file("sample_conflict")
+    app:add("character", { name = "sample" }):add("prefabs", { prefab_name = "sample", factory = print })
     test.raises("duplicate prefab sample", function() app:finish() end)
     assert(calls == 0)
 end)
@@ -114,7 +115,7 @@ end)
 test("bundle names are exclusive until consumed and failed bundles never publish", function()
     local env = { Prefab = function(name) return name end }
     local function bundled()
-        return mdst.new(env):prefab_file("mod_bundle"):add("prefabs", { prefab_name = "one", fn = print })
+        return mdst.new(env):prefab_file("mod_bundle"):add("prefabs", { prefab_name = "one", factory = print })
     end
     local app = bundled():use("broken", { prepare = function()
         return function() error("failed adapter") end

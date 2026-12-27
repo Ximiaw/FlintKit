@@ -28,7 +28,7 @@ for _, slug in ipairs({ "alpha", "bravo" }) do
     require(slug .. "_kit.foundations")(app)
     local function prefab(id) return id end
     local batch = kit.new({ Prefab = prefab }):prefab_file("same")
-    batch:add("prefabs", { prefab_name = slug, fn = prefab }):finish()
+    batch:add("prefabs", { prefab_name = slug, factory = prefab }):finish()
 end
 assert(require("alpha_kit").export("same") == "alpha")
 assert(require("bravo_kit").export("same") == "bravo")

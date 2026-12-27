@@ -25,7 +25,7 @@ app:add("network", {
 
 app:add("prefabs", {
     prefab_name = "garden_meter", prefabs = { "redgem" },
-    banks = "gems", build = "gems", animation = "redgem_idle", loop = true,
+    bank = "gems", build = "gems", animation = "redgem_idle", loop = true,
     common_postinit = function(inst)
         local meter = net:attach(inst, "gem")
         meter:watch("charge", function(target, value)

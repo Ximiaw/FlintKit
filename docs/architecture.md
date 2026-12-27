@@ -11,8 +11,7 @@ modmain.lua
   └─ app:finish()
        ├─ prepare                    排序、检查、生成注册函数
        └─ register                   写文案、安装回调、创建预制件定义
-            ├─ 直接模式              RegisterPrefabs
-            └─ prefab_file 模式      追加 PrefabFiles
+            └─ 有预制件时追加文件名到 PrefabFiles
                   └─ 游戏加载文件 → mdst.export → 引擎注册
                                       └─ 每次生成实体时执行构造函数
 ```
@@ -23,7 +22,7 @@ modmain.lua
 
 ```lua
 -- modmain.lua
-local app = require("mdst").new(env, { locale = "zh" })
+local app = require("mdst").new(env, { locale = "zh" }):prefab_file("garden_items")
 require("garden.items")(app)
 require("garden.recipes")(app)
 app:finish()
@@ -40,7 +39,7 @@ return function(app)
 end
 ```
 
-上面假设还提供了同样返回函数的 `scripts/garden/items.lua`。用模组专属目录和 ID 前缀，避免多个模组的 Lua 模块缓存和游戏注册名碰撞。若要混用不兼容版本，请在打包时一并更名入口、目录和内部 `require` 路径。
+上例还需要返回声明函数的 `scripts/garden/items.lua` 和[预制件导出文件](migration.md#本次破坏性变更) `scripts/prefabs/garden_items.lua`。用模组专属目录和 ID 前缀，避免多个模组的 Lua 模块缓存和游戏注册名碰撞。若要混用不兼容版本，请在打包时一并更名入口、目录和内部 `require` 路径。
 
 ## 应用 API
 
@@ -77,11 +76,11 @@ end
 
 状态通过 `app.state` 观察。正常路径为 `open → prepare → ready → register → finished`。预检会解析 API、调用部分模块加载器和构造器（如 Ingredient），内置模块都通过检查后才开始注册。预检或注册抛错会进入 `failed`，阻止重入和重放。部分引擎 API 可能立即执行用户回调，已经写入游戏的内容无法通用回滚。修正配置后在干净的游戏环境重新初始化。
 
-### 两种预制件注册方式
+### 预制件注册
 
-推荐使用 [PrefabFiles 示例](../examples/workshop/scripts/prefabs/mdst_workshop_items.lua)。框架先收集定义，成功后把文件名追加到 `env.PrefabFiles`，原有列表会保留。游戏随后加载同名文件，文件必须用 `return` 原样返回 `mdst.export(id)` 的多个返回值。不要额外套表或括号。与应用不同，待导出队列会跨文件共享，以唯一文件名索引，每个批次只消费一次。相同名称的待处理批次会报错。没有预制件时不会添加文件。
+使用 `prefabs`、`character` 或 `placers` 时，在预检前调用 `app:prefab_file(id)`，并提供[同名导出文件](../examples/workshop/scripts/prefabs/mdst_workshop_items.lua)。框架先收集定义，成功后把文件名追加到 `env.PrefabFiles`，原有列表会保留。游戏随后加载同名文件，文件必须用 `return` 原样返回 `mdst.export(id)` 的多个返回值。不要额外套表或括号。与应用不同，待导出队列会跨文件共享，以唯一文件名索引，每个批次只消费一次。相同名称的待处理批次会报错。没有预制件时不会添加文件。
 
-不指定文件时，框架保留旧版直接调用 `RegisterPrefabs` 的路径。这个时点可能早于其他模组安装回调，也绕开了引擎对模组预制件依赖、资源查找和卸载的统一处理。可对照公开镜像的 [ModWrangler:RegisterPrefabs](https://github.com/taichunmin/dont-starve-together-game-scripts/blob/master/scripts/mods.lua#L599-L640) 与 [LoadPrefabFile](https://github.com/taichunmin/dont-starve-together-game-scripts/blob/master/scripts/mainfunctions.lua#L133-L167)。
+未指定文件名时，包含上述声明的应用会在预检阶段报错。引擎负责加载依赖、查找资源和卸载预制件。可对照公开镜像的 [ModWrangler:RegisterPrefabs](https://github.com/taichunmin/dont-starve-together-game-scripts/blob/master/scripts/mods.lua#L599-L640) 与 [LoadPrefabFile](https://github.com/taichunmin/dont-starve-together-game-scripts/blob/master/scripts/mainfunctions.lua#L133-L167)。
 
 ## 实现自定义模块
 
@@ -125,7 +124,7 @@ app:finish()
 | `ctx:module(path)` | 优先用环境的 require 加载模块 |
 | `ctx:claim(kind, id)` | 在当前应用内检查同类重名。角色、基础皮肤、预制件共用 prefab 类别 |
 | `ctx:text(path, text)` | 预检 STRINGS 路径并返回写入函数。路径为非空字符串数组 |
-| `ctx:registrar()` | 返回预制件注册函数，同时兼容两种注册模式 |
+| `ctx:registrar()` | 返回当前应用的预制件收集函数。未设置 `prefab_file` 时抛错 |
 | `ctx:assets(list)`、`ctx:minimap(path)` | 在注册阶段追加资源、注册小地图图集。用到小地图时先预检 AddMinimapAtlas |
 
 [mdst.check](../scripts/mdst/check.lua) 提供 `id(value, label)`、`string(value, label)`、`number(value, label, min, max)`、`type(value, expected, label)` 和 `list(value, label)`。通过时返回原值，失败时抛出带字段名的错误。数值边界可选且包含端点。数组必须从 1 连续编号。ID 由小写 ASCII 字母、数字和下划线组成，首位不能为数字。

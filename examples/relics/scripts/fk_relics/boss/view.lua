@@ -28,7 +28,7 @@ function View.register(app, G, chain)
                 :set_common_postinit(effect_common_init):set_master_postinit(temporary):finish()
         else
             app:add("prefabs", {
-                prefab_name = "fk_archive_" .. suffix, prefabs = effect_prefabs, banks = bank, build = build,
+                prefab_name = "fk_archive_" .. suffix, prefabs = effect_prefabs, bank = bank, build = build,
                 animation = animation, loop = true, tags = effect_tags, common_postinit = effect_common_init,
                 master_postinit = temporary,
             })
@@ -65,14 +65,14 @@ function View.register(app, G, chain)
             :set_prefab_name("fk_archive_segment"):set_name("棱镜长蜈")
             :set_describe(segment_describe):set_prefabs(segment_prefabs):set_bank("shadow_thrall_centipede_body")
             :set_build("shadow_thrall_centipede_head"):set_animation("idle", true):set_tags(segment_tags)
-            :set_common_postinit(segment_common_init):set_component(segment_components)
+            :set_common_postinit(segment_common_init):set_components(segment_components)
             :set_master_postinit(temporary):finish()
     else
         app:add("prefabs", {
             prefab_name = "fk_archive_segment", name = "棱镜长蜈", describe = segment_describe,
-            prefabs = segment_prefabs, banks = "shadow_thrall_centipede_body",
+            prefabs = segment_prefabs, bank = "shadow_thrall_centipede_body",
             build = "shadow_thrall_centipede_head", animation = "idle", loop = true, tags = segment_tags,
-            common_postinit = segment_common_init, component = segment_components, master_postinit = temporary,
+            common_postinit = segment_common_init, components = segment_components, master_postinit = temporary,
         })
     end
 end

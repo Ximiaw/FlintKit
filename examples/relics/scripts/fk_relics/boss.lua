@@ -247,9 +247,9 @@ local function attach(inst, G, hints)
         if data and data.fk_archive_won then
             arena.mode = "won"
             arena.check:Cancel()
-        elseif data and data.fk_archive then
-            arena.chain = Chain.load(data.fk_archive)
-            arena.trial = Trial.new(arena.chain, data.fk_trial)
+        elseif data and data.fk_archive and data.fk_trial then
+            local chain = Chain.load(data.fk_archive)
+            arena.chain, arena.trial = chain, Trial.load(chain, data.fk_trial)
         end
         if load then return load(anchor, data, ...) end
     end

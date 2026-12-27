@@ -1,24 +1,16 @@
 -- Prefab registration and the two phases of a DST entity constructor.
 local check = require("mdst.check")
 local entity_fields = {
-    "tags", "transform", "anim_state", "network", "sound_emitter", "banks", "build",
+    "tags", "transform", "anim_state", "network", "sound_emitter", "bank", "build",
     "animation", "loop", "inventory_item", "inventory_item_atlas_name", "inventory_item_image",
-    "equippable", "component", "common_postinit", "master_postinit",
+    "equippable", "components", "common_postinit", "master_postinit",
 }
 
 local methods = require("mdst.methods")(
-    "prefab_name assets prefabs tags transform anim_state network sound_emitter banks build "
-        .. "inventory_item_atlas_name common_postinit master_postinit name describe loop",
-    { asset = "assets", prefab = "prefabs", tag = "tags" }
+    "prefab_name assets prefabs tags transform anim_state network sound_emitter bank build "
+        .. "factory components common_postinit master_postinit name describe loop",
+    { component = "components", asset = "assets", prefab = "prefabs", tag = "tags" }
 )
-
-methods.set_bank = methods.set_banks
-methods.set_fn = methods.set_master_postinit
-
-function methods:set_factory(fn)
-    self.config.fn = fn
-    return self
-end
 
 function methods:set_info(name, describe)
     self.config.name, self.config.describe = name, describe
@@ -42,23 +34,9 @@ function methods:set_equippable(slot, on_equip, on_unequip)
     return self
 end
 
--- The legacy setter appends. Copy both lists so caller-owned declarations stay intact.
-function methods:set_component(entries)
-    if type(entries) == "string" then entries = { entries } end
-    local list = {}
-    local function append(source)
-        for _, entry in ipairs(check.list(source, "component")) do
-            list[#list + 1] = entry
-        end
-    end
-    if self.config.component ~= nil then append(self.config.component) end
-    append(entries)
-    self.config.component = list
-    return self
-end
-
+local append_component = methods.add_component
 function methods:add_component(name, init)
-    return self:set_component({ { name = name, init = init } })
+    return append_component(self, { name = name, init = init })
 end
 
 local function optional_type(value, kind, label)
@@ -69,11 +47,11 @@ local function validate_entity(c)
     for _, key in ipairs({ "transform", "anim_state", "sound_emitter", "network", "loop", "inventory_item" }) do
         optional_type(c[key], "boolean", key)
     end
-    for _, key in ipairs({ "banks", "build", "animation", "inventory_item_atlas_name", "inventory_item_image" }) do
+    for _, key in ipairs({ "bank", "build", "animation", "inventory_item_atlas_name", "inventory_item_image" }) do
         if c[key] ~= nil then check.string(c[key], key) end
     end
-    assert(c.anim_state ~= false or not (c.banks or c.build or c.animation),
-        "anim_state is required for banks, build or animation")
+    assert(c.anim_state ~= false or not (c.bank or c.build or c.animation),
+        "anim_state is required for bank, build or animation")
     assert(c.loop == nil or c.animation, "loop requires animation")
     if c.tags ~= nil then
         for i, tag in ipairs(check.list(c.tags, "tags")) do
@@ -84,6 +62,9 @@ local function validate_entity(c)
     optional_type(c.master_postinit, "function", "master_postinit")
 
     local equip = c.equippable
+    if c.inventory_item_atlas_name or c.inventory_item_image then
+        assert(c.inventory_item or equip, "item icons require inventory_item or equippable")
+    end
     if equip ~= nil then
         check.type(equip, "table", "equippable")
         if equip.slot ~= nil then check.string(equip.slot, "equippable.slot") end
@@ -94,9 +75,9 @@ end
 
 local function component_list(c)
     local list, seen = {}, {}
-    if c.component ~= nil then
-        for i, entry in ipairs(check.list(c.component, "component")) do
-            local label = "component[" .. i .. "]"
+    if c.components ~= nil then
+        for i, entry in ipairs(check.list(c.components, "components")) do
+            local label = "components[" .. i .. "]"
             if type(entry) == "string" then entry = { name = entry } end
             check.type(entry, "table", label)
             local name = check.id(entry.name, label .. ".name")
@@ -114,8 +95,6 @@ local function setup_item(inst, c)
     local components = inst.components
     if c.inventory_item or c.equippable then
         if not components.inspectable then inst:AddComponent("inspectable") end
-    end
-    if c.inventory_item or c.equippable or c.inventory_item_atlas_name or c.inventory_item_image then
         if not components.inventoryitem then inst:AddComponent("inventoryitem") end
         if c.inventory_item_atlas_name then components.inventoryitem.atlasname = c.inventory_item_atlas_name end
         if c.inventory_item_image then components.inventoryitem.imagename = c.inventory_item_image end
@@ -150,7 +129,7 @@ local function constructor(ctx, c)
         if c.network ~= false then entity:AddNetwork() end
         if physics then physics(inst) end
 
-        if c.banks then inst.AnimState:SetBank(c.banks) end
+        if c.bank then inst.AnimState:SetBank(c.bank) end
         if c.build then inst.AnimState:SetBuild(c.build) end
         if c.animation then inst.AnimState:PlayAnimation(c.animation, c.loop == true) end
         for _, tag in ipairs(c.tags or {}) do inst:AddTag(tag) end
@@ -187,12 +166,11 @@ local function prepare(ctx, c)
 
     local prefab = ctx:api("Prefab")
     local register = ctx:registrar()
-    local factory = c.fn
+    local factory = c.factory
     if factory ~= nil then
-        -- A raw factory from :new({fn = ...}) owns the entire spawn lifecycle.
-        check.type(factory, "function", "fn")
+        check.type(factory, "function", "factory")
         for _, key in ipairs(entity_fields) do
-            assert(c[key] == nil, "fn cannot be combined with " .. key)
+            assert(c[key] == nil, "factory cannot be combined with " .. key)
         end
     else
         factory = constructor(ctx, c)
@@ -207,5 +185,5 @@ end
 
 return {
     methods = methods, prepare = prepare,
-    config_fields = "prefab_name name describe assets prefabs fn " .. table.concat(entity_fields, " "),
+    config_fields = "prefab_name name describe assets prefabs factory " .. table.concat(entity_fields, " "),
 }

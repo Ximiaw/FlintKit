@@ -72,7 +72,7 @@ return function(app, kit, G, chain)
         app:prefabs():new()
             :set_prefab_name("fk_training_prism"):set_name("共鸣晶柱")
             :set_describe("共鸣能击碎它的护盾。"):set_bank("moonglass_rock"):set_build("moonglass_rock")
-            :set_animation("full"):set_prefabs(prefabs):set_tags(tags):set_component(components)
+            :set_animation("full"):set_prefabs(prefabs):set_tags(tags):set_components(components)
             :set_common_postinit(common_init):set_master_postinit(server_init):finish()
     else
         app:add("network", { id = "fk_prism", fields = prism_fields })
@@ -83,8 +83,8 @@ return function(app, kit, G, chain)
         app:add("persistence", { id = "fk_prism", save = prism_save, load = prism_load })
         app:add("prefabs", {
             prefab_name = "fk_training_prism", name = "共鸣晶柱", describe = "共鸣能击碎它的护盾。",
-            banks = "moonglass_rock", build = "moonglass_rock", animation = "full", prefabs = prefabs, tags = tags,
-            component = components, common_postinit = common_init, master_postinit = server_init,
+            bank = "moonglass_rock", build = "moonglass_rock", animation = "full", prefabs = prefabs, tags = tags,
+            components = components, common_postinit = common_init, master_postinit = server_init,
         })
     end
 end
