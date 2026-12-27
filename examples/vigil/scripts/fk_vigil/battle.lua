@@ -1,3 +1,4 @@
+local Flight = require("fk_vigil.flight")
 -- 一局只绑定队长的副本控制器。成员名单在点灯时冻结，传给客户端的只有短句和数值。
 local function eligible(game, run, p)
     return game.alive(p) and p.fkv.run == run and run:is_current(p.fkv.session)
@@ -111,14 +112,14 @@ local function enemies(game)
         { kind = "action", fn = function(i, p) return warn(i, p, .55) end },
     } }
     declare("ai", {
-        id = "swarm", initial = "hunt", range = 26, filter = filter, states = { hunt = { tree = tree } },
+        id = "swarm", initial = "hunt", range = 32, filter = filter, states = { hunt = { tree = tree } },
         candidates = function(mob) return mob.fkv_run.roster end,
     })
     local function volley(mob)
         for _, p in ipairs(mob.fkv_run.roster) do warn(mob, p, .85) end
     end
     declare("boss", {
-        id = "sovereign", auto_target = true, can_target = filter, range = 26,
+        id = "sovereign", auto_target = true, can_target = filter, range = 32,
         enrage_after = 65, enrage_multiplier = .75,
         phases = {
             { at = 1, interval = 4, skills = { "flare" } },
@@ -129,6 +130,7 @@ local function enemies(game)
             flare = function(i, p) warn(i, p, 1.25) end,
             volley = volley,
             drain = function(i, p)
+                Flight.hold(i, G.GetTime()+1.6)
                 announce(game, i.fkv_run, "夺光！远离蛾后六步")
                 i:DoTaskInTime(1.6, function()
                     if living(i) and filter(i, p) and i:GetDistanceSqToInst(p) <= 36 then
@@ -141,7 +143,7 @@ local function enemies(game)
         },
         on_phase = function(i, n)
             i.AnimState:SetMultColour(1, n == 2 and .8 or .52, .6, 1)
-            announce(game, i.fkv_run, n == 2 and "重瞳张开 · 分散避开灼印" or "残昼 · 警惕夺光")
+            announce(game, i.fkv_run, n == 2 and "连袭 · 侧移避开两次俯冲" or "残昼 · 当心折返与夺光")
         end,
         on_enrage = function(i) announce(game, i.fkv_run, "蛾后狂怒 · 灼印加速") end,
     })
@@ -186,19 +188,21 @@ local function rooms(game)
             mob.fkv_anchor = { x = x, z = z }
             mob.Physics:Teleport(x, 0, z)
             mob.fkv_run, mob.fkv_ticket, rt.mobs[k] = run, ticket, mob
+            local agent
             if boss then
                 local hp = 720 + 420 * (#run.roster - 1)
                 mob.components.health:SetMaxHealth(run.eclipse and hp * 1.5 or hp)
                 rt.boss = kit.boss:attach(mob, "sovereign")
                 rt.boss:add_threat(run.inst, 1)
             else
-                kit.ai:attach(mob, "swarm")
+                agent = kit.ai:attach(mob, "swarm")
             end
+            Flight.start(G, mob, agent, k, count)
             mob:ListenForEvent("death", function()
                 if ticket ~= run.ticket or mob.fkv_dead then return end
                 mob.fkv_dead = true
                 rt.left = rt.left - 1
-                kit.effects:play("flash", mob)
+                Flight.die(G, mob)
                 if rt.left == 0 then advance(run) end
             end)
         end
@@ -225,9 +229,12 @@ local function rooms(game)
             for _, mob in ipairs(rt.mobs) do
                 if not mob.fkv_dead then
                     if not mob:IsValid() then return false end
-                    local a = mob.fkv_anchor
-                    local x, _, z = mob.Transform:GetWorldPosition()
-                    if (x-a.x)^2 + (z-a.z)^2 > 1 then mob.Physics:Teleport(a.x, 0, a.z) end
+                    Flight.tick(G, run, mob, function(q)
+                        if mob.fkv_ticket == run.ticket and eligible(game, run, q) then
+                            kit.combat:hit("burn", mob, q, { multiplier = run.eclipse and 1.3 or 1 })
+                            kit.effects:play("flash", q)
+                        end
+                    end)
                 end
             end
         else

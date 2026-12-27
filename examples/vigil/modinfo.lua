@@ -1,7 +1,7 @@
 name = "FlintKit | 蛾灯守夜人"
 description = "种下夜灯花，唤醒林间旧塔。独自或与三位伙伴穿过蛾潮，夺回被吞下的星火。"
 author = "FlintKit"
-version = "1.0.0"
+version = "1.1.0"
 api_version = 10
 dst_compatible = true
 all_clients_require_mod = true

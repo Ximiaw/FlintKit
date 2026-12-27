@@ -20,6 +20,11 @@ local function entity()
     inst.entity.AddMiniMapEntity, inst.entity.AddLight, inst.entity.AddDynamicShadow = noop, noop, noop
     inst.Light, inst.MiniMapEntity, inst.DynamicShadow = stub(), stub(), stub()
     inst.AnimState.SetOrientation, inst.AnimState.SetLayer, inst.AnimState.SetSortOrder = noop, noop, noop
+    inst.Physics.SetCollisionMask = noop
+    inst.Physics.SetMotorVel = function(_, speed) inst.speed = speed end
+    inst.Physics.Stop = function() inst.speed = 0 end
+    inst.Hide = function() inst.hidden = true end
+    inst.AnimState.PlayAnimation = function(_, name) inst.clip = name end
     local add = inst.AddComponent
     function inst:AddComponent(id)
         if id == "fkv_lamp" then
@@ -48,6 +53,7 @@ local function fixture(master)
     local G = {
         STRINGS = {}, ACTIONS = {}, TECH = { NONE = {} }, EQUIPSLOTS = { HANDS = "hands" },
         TUNING = { STACK_SIZE_SMALLITEM = 40 }, FOODTYPE = { MEAT = 1, VEGGIE = 2 },
+        COLLISION = { GROUND = 1 },
         ANIM_ORIENTATION = { OnGround = 2 }, BODYTEXTFONT = "font", Asset = function() return {} end,
         AllPlayers = {}, TheWorld = { ismastersim = master, Map = {
             IsPassableAtPoint = function() return not s.blocked end,
@@ -419,4 +425,116 @@ test("vigil: interrupted victory event releases both participants and keeps the 
     assert(not p.fkv.run and not q.fkv.run and not s.tower.fkv_run and run.state == "won")
     assert(q.bag.fkv_heart == 1 and q.fkv.wins == 1 and p.fkv.rewards:pending_count() == 3)
     assert(s.act(p, "claim") and p.bag.fkv_heart == 1 and p.bag.fkv_silk == 2)
+end)
+
+local function queen_fight(s)
+    local p, q, run = duo(s)
+    for _, mob in ipairs(run.runtime.mobs) do mob.components.health:DoDelta(-500) end
+    s.flush()
+    for i = 1, 3 do
+        q.Physics:Teleport(run.runtime.wicks[i].Transform:GetWorldPosition())
+        run.config.rooms[2].tick(p, run)
+    end
+    s.flush()
+    local queen = run.runtime.mobs[1]
+    queen.Physics:Teleport(-5, 0, 0)
+    local function tick(dt)
+        s.time = s.time + dt
+        run.config.rooms[3].tick(p, run)
+    end
+    return p, q, queen, tick, run
+end
+
+test("vigil: flight stays authoritative, swarm fans out and a moving queen is not pinned", function()
+    local client = fixture(false)
+    local replica = client.G.SpawnPrefab("fkv_queen")
+    assert(not replica.components.health and not replica.fkv_flight and not replica.speed)
+    local s = fixture(true)
+    local p, _, run = duo(s)
+    local a, b = run.runtime.mobs[1], run.runtime.mobs[2]
+    assert(a.clip == "takeoff" and a.fkv_flight.angle ~= b.fkv_flight.angle)
+    s.time = s.time + 1
+    run.config.rooms[1].tick(p, run)
+    assert(a.speed > 0 and b.speed > 0 and a.clip == "fly")
+    a:PushEvent("healthdelta", { oldpercent = 1, newpercent = .7 })
+    assert(a.clip == "hit")
+    local _, _, queen, tick = queen_fight(fixture(true))
+    tick(1)
+    assert(queen.speed > 0 and queen.clip == "fly" and queen.Transform:GetWorldPosition() == -5)
+end)
+
+test("vigil: a telegraphed line sweeps once per member, then aims again", function()
+    local s = fixture(true)
+    local p, q, queen, tick = queen_fight(s)
+    local outsider = s.player()
+    local contacts = {}
+    queen.components.combat.CanTarget = function() return true end
+    for _, member in ipairs({ p, q, outsider }) do
+        member.components.combat = { GetAttacked = function(_, source, amount)
+            assert(source == queen and amount == 16)
+            contacts[member] = (contacts[member] or 0) + 1
+        end }
+    end
+    q.Physics:Teleport(-2, 0, 0)
+    queen.components.health:DoDelta(-500)
+    local f = queen.fkv_flight
+    tick(.5)
+    tick(.75)
+    local leg, mark = f.leg, f.marks[1]
+    assert(queen.clip == "charge" and mark:IsValid() and not leg.second)
+    p.Physics:Teleport(0, 0, 3)
+    tick(1)
+    assert(queen.clip == "dive" and leg.tz == 0 and not contacts[p])
+    queen.Physics:Teleport(-1.1, 0, 0)
+    tick(.25)
+    queen.Physics:Teleport(leg.tx, 0, leg.tz)
+    tick(.25)
+    assert(contacts[q] == 1 and not contacts[p] and not contacts[outsider])
+    assert(not mark:IsValid() and f.leg.second and f.leg.tz > 3)
+    mark = f.marks[1]
+    p.fkv.run:fail("stop")
+    assert(not mark:IsValid() and not queen:IsValid() and not q.fkv.run)
+end)
+
+test("vigil: stage three returns along the locked route and death clears warnings", function()
+    local s = fixture(true)
+    local p, _, queen, tick = queen_fight(s)
+    queen.components.health:DoDelta(-900)
+    tick(.5)
+    tick(.75)
+    local leg = queen.fkv_flight.leg
+    p.Physics:Teleport(2, 0, 5)
+    tick(1)
+    queen.Physics:Teleport(leg.tx, 0, leg.tz)
+    tick(.25)
+    local back = queen.fkv_flight.leg
+    assert(back.second and math.abs(back.tx-leg.x) < .001 and math.abs(back.tz-leg.z) < .001)
+    local mark = queen.fkv_flight.marks[1]
+    queen.components.health:DoDelta(-500)
+    assert(queen.hidden and queen.speed == 0 and not mark:IsValid())
+    s.flush()
+    assert(p.fkv.wins == 1 and not queen:IsValid())
+end)
+
+test("vigil: water blocks a rush, lost targets stop movement, changing phases cancels the old lane", function()
+    local s = fixture(true)
+    local p, q, queen, tick = queen_fight(s)
+    queen.components.health:DoDelta(-500)
+    s.G.TheWorld.Map.IsOceanAtPoint = function(_, x) return x > -4 end
+    tick(.5)
+    tick(.75)
+    local f = queen.fkv_flight
+    assert(not f.leg and #f.marks == 0)
+    s.G.TheWorld.Map.IsOceanAtPoint = noop
+    tick(.5)
+    local mark = f.marks[1]
+    queen.components.health:DoDelta(-400)
+    tick(.25)
+    assert(f.phase == 3 and not mark:IsValid() and not f.leg)
+    tick(.75)
+    assert(f.leg)
+    p:AddTag("playerghost")
+    q:AddTag("notarget")
+    tick(.25)
+    assert(not f.leg and queen.speed == 0 and #f.marks == 0)
 end)

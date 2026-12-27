@@ -234,16 +234,36 @@ class Brush(Pen):
 def layers(key, clip, t):
     # 前景在先。每项依次为符号、平移、缩放和转角。
     if key in ('queen','grub'):
-        y = 8*sin(t)
-        return [('body',0,y,1,1,.06*sin(t)),
-                *[('wing',0,y,s*(.82+.18*cos(3*t)),1,s*.28*sin(3*t)) for s in (1,-1)]]
+        u = t/(2*pi)
+        y, tilt, size = 8*sin(t), .06*sin(t), 1
+        width, flap = .82+.18*cos(3*t), .28*sin(3*t)
+        if clip == 'takeoff':
+            y = 66*(1-u)**3-23*sin(pi*u)
+            width, flap = .32+.68*u, .64*sin(3*t)
+        elif clip == 'fly':
+            y, tilt = 12*sin(t), .14*sin(t)
+            width, flap = .74+.26*cos(2*t), .46*sin(2*t)
+        elif clip == 'charge':
+            y, tilt = -31+4*sin(t*4), .045*sin(6*t)
+            width, flap = .98+.04*cos(4*t), -.45+.12*sin(4*t)
+        elif clip == 'dive':
+            y, tilt = 31+3*sin(t), .19*sin(t)
+            width, flap = .53+.13*cos(2*t), .77+.16*sin(t*2)
+        elif clip == 'hit':
+            y, tilt, flap = -22*sin(pi*u), -.36*sin(t), -.67*sin(pi*u)
+        elif clip == 'fall':
+            y, tilt, size = 104*u*u-20*sin(pi*u), 2.4*u*u, 1-.99*u*u
+            width, flap = .96-.78*u, .55*sin(2*t)+u
+        return [('body',0,y,size,size,tilt),
+                *[('wing',0,y,s*size*width,size,tilt+s*flap) for s in (1,-1)]]
     out = [('body',0,0,1,1,0)]
     if clip == 'lit':
         out.insert(0, ('flame',0,0,1+.1*cos(t*2),1+.13*sin(3*t),.1*sin(t)))
     if key == 'flower' and clip == 'idle':
         out.insert(0, ('petals',-14+5*sin(t),-36,1,1,.12*sin(t)))
     if key == 'seal':
-        out = [('body',0,0,1,1,t/12)]
+        size = .37+.05*cos(t) if clip == 'trail' else 1
+        out = [('body',0,0,size,size,t/12)]
     return out
 
 
@@ -269,9 +289,9 @@ def compile_art(key):
         clips = {'idle':60,'picked':1}
     if key in ('queen','grub'):
         symbols.append('wing')
-        clips['idle'] = 36
+        clips.update(idle=36, takeoff=15, fly=18, charge=18, dive=12, hit=7, fall=24)
     if key == 'seal':
-        clips['idle'] = 20
+        clips.update(idle=20, trail=12)
     # 手中物件和锅中食物的替换符号，原点独立于地面动画。
     extra = {'staff':('swap_object',1.12,-30), 'pie':(name,.48,0), 'soup':(name,.48,0)}.get(key)
     src = {s:(i,1,0) for i,s in enumerate(symbols)}
