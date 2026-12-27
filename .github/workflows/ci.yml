@@ -1,0 +1,29 @@
+name: Lua CI
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        lua: ["5.1", "5.4"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Lua and Luacheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lua${{ matrix.lua }} lua-check
+      - name: Syntax, lint, tests and packaged example
+        run: make check LUA=lua${{ matrix.lua }} LUAC=luac${{ matrix.lua }}
+      - name: Upload example mod
+        if: matrix.lua == '5.1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mdst_workshop
+          path: dist/mdst_workshop/
+          if-no-files-found: error

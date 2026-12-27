@@ -1,0 +1,15 @@
+-- Run from the repository root. Never look for a system-wide copy of mdst.
+local root = os.getenv("MDST_EXAMPLE") or "."
+package.path = root .. "/scripts/?.lua;./?.lua"
+local test = require("tests.test")
+local suites = #arg > 0 and arg or {
+    "application", "modules", "prefabs", "character", "recipes", "example", "docs",
+}
+for _, name in ipairs(suites) do
+    local before = test.count
+    require("tests." .. name)
+    assert(test.count > before, "empty test suite " .. name)
+    print(name .. " (" .. (test.count - before) .. ")")
+end
+print(("%d tests, %d failures"):format(test.count, test.failures))
+if test.failures > 0 then os.exit(1) end
