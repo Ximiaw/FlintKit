@@ -26,6 +26,84 @@ class LogChecks(TestCase):
         self.assertEqual(scan([VERSION, LOAD], "fk_auto")["issues"], ["missing_mod"])
         self.assertEqual(scan([VERSION, LOAD, LOAD], "fk_automation")["loads"], 2)
 
+    def test_assets_use_exact_paths_or_manifest_evidence_and_keep_total(self):
+        rules = {"animations": {"anim/a.zip": {"bank": "fkv_staff", "build": "staff_build"},
+                                "anim/b.zip": {"build": "swap_staff"}}, "atlases": {"images/fkv.xml": []}}
+        rows = ["Could not find anim [death] in bank [ghost]",
+                "Could not find anim [transform] in bank [wilson]",
+                "Could not find anim [idle] in bank [fkv_staff]",
+                "Could not find anim build staff_build",
+                "Could not find anim build [swap_staff]",
+                "Could not load atlas images/fkv.xml",
+                "Could not find anim [idle] in bank [fkv_staff_extra]",
+                "Could not find anim build fkv_staff",
+                "Could not load texture ../mods/fk_vigil/images/fkv.tex",
+                r"Could not load texture ..\mods\fk_vigil_other\images\fkv.tex"]
+        result = scan([VERSION, "[00:00:02]: Loading mod: fk_vigil"] +
+                      ["[00:00:03]: " + row for row in rows], "fk_vigil", rules)
+        self.assertEqual(result["issues"], ["asset"])
+        self.assertEqual(result["events"]["asset"]["count"], len(rows))
+        self.assertEqual({source: group["lines"] for source, group in result["contexts"]["asset"].items()},
+                         {"base_bank": [3, 4], "manifest": [5, 6, 7, 8], "unknown": [9, 10],
+                          "target_path": [11], "other_path": [12]})
+        rules["animations"]["anim/a.zip"]["bank"] = "ghost"
+        conflict = scan([VERSION, "[00:00:03]: " + rows[0]], rules=rules)
+        self.assertIn("unknown", conflict["contexts"]["asset"])
+
+    def test_console_context_is_local_and_never_echoes_input(self):
+        result = scan([VERSION, LOAD,
+                       "[00:00:11]: RemoteCommandInput: private_cmd() LUA ERROR",
+                       "[00:00:11]: attempt to call a nil value",
+                       "attempt to call a nil value",
+                       "[00:00:12]: ConsoleInput: second_secret()",
+                       "[00:00:13]: [Say] user: attempt to call a nil value",
+                       '[00:00:15]: [string "scripts/a.lua"]:12: attempt to index',
+                       '[00:00:15]: [string "mods/fk_automation/scripts/a.lua"]:12: attempt to index',
+                       'stdin:1: attempt to call a nil value'], "fk_automation")
+        self.assertEqual(result["events"]["lua_error"]["count"], 5)
+        self.assertEqual(result["issues"], ["lua_error"])
+        self.assertEqual(result["contexts"]["lua_error"]["console"]["lines"], [4, 10])
+        self.assertEqual(result["contexts"]["lua_error"]["unknown"]["lines"], [5, 8])
+        self.assertEqual(result["contexts"]["lua_error"]["target_path"]["lines"], [9])
+        for secret in ("private_cmd", "second_secret", "user", "a.lua"):
+            self.assertNotIn(secret, json.dumps(result))
+
+    def test_recoverable_failures_are_visible_without_exposing_details(self):
+        rows = [VERSION, LOAD, "[00:00:08]: [fk_automation] prepare_load shop: private_text",
+                "[00:00:09]: [fk_automation] reward delivery deferred",
+                "[00:00:10]: [Say] name: [fk_automation] reward delivery deferred",
+                "[00:00:11]: [fk_other] reward delivery deferred"]
+        result = scan(rows, "fk_automation")
+        self.assertEqual(result["issues"], ["save", "reward"])
+        self.assertEqual(result["contexts"]["save"]["target_tag"]["lines"], [3])
+        self.assertEqual(result["contexts"]["reward"]["target_tag"]["lines"], [4])
+        self.assertEqual(result["contexts"]["reward"]["unknown"]["lines"], [6])
+        self.assertNotIn("private_text", json.dumps(result))
+
+    def test_limit_line_samples_without_truncating_counts(self):
+        result = scan([VERSION] + ["[00:00:11]: Could not load texture missing.tex"] * 40)
+        group = result["contexts"]["asset"]["unknown"]
+        self.assertEqual(group, {"count": 40, "lines": list(range(2, 10))})
+
+    def test_cli_project_context_and_redacted_text(self):
+        Path("dist").mkdir(exist_ok=True)
+        with TemporaryDirectory(dir="dist") as tmp:
+            path = Path(tmp) / "private.log"
+            path.write_text(VERSION + "\n[00:00:02]: Could not find anim [secret_clip] in bank [fkv_staff]"
+                            "\n[00:00:03]: ConsoleInput: secret_cmd()\n[00:00:03]: attempt to call a nil value")
+            cmd = [sys.executable, "-B", "tools/flint.py", "logs", path, "--project"]
+            for flags in (["examples/vigil"], ["examples/vigil", "--json"]):
+                result = run([*cmd, *flags], text=True, capture_output=True)
+                self.assertEqual(result.returncode, 1, result.stderr)
+                for secret in ("private", "secret_clip", "secret_cmd", "fkv_staff", tmp):
+                    self.assertNotIn(secret, result.stdout)
+                if "--json" in flags:
+                    self.assertEqual(json.loads(result.stdout)["logs"][0]["contexts"]["asset"]["manifest"]["lines"], [2])
+                else:
+                    self.assertIn("项目清单资源", result.stdout)
+                    self.assertIn("控制台上下文", result.stdout)
+            self.assertEqual(run([*cmd, tmp], capture_output=True).returncode, 2)
+
     def test_retries_and_migrations_are_not_failure_counts(self):
         result = scan([VERSION, "[00:00:02]: An error occured during world gen we will retry!",
                        "[00:00:08]: [Shard] Completed migration #1 for player (OU_123)",

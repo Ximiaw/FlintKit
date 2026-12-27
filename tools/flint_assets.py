@@ -31,6 +31,38 @@ def names(value, key):
     return value
 
 
+def atlas_rule(path, spec):
+    if isinstance(spec, list):
+        names(spec, path)
+        return
+    require(isinstance(spec, dict) and set(spec) == {"icons", "size"},
+            f"{path} 应为图标数组或包含 icons 和 size 的对象")
+    require(names(spec["icons"], path), f"{path} 至少指定一个图标")
+    size = spec["size"]
+    require(isinstance(size, list) and len(size) == 2 and all(type(n) is int and 0 < n <= 65535 for n in size),
+            f"{path} 的 size 应为 [像素宽度, 像素高度]")
+
+
+def animation_rule(path, spec):
+    require(path.startswith("anim/"), f"{path} 应位于 anim/")
+    require(isinstance(spec, dict) and set(spec) - {"symbols"} in ({"bank", "build", "clips"}, {"build"}),
+            f"{path} 应包含 bank、build 和 clips，或仅指定 build 与 symbols")
+    require(isinstance(spec["build"], str) and spec["build"], f"{path} 的 build 应为非空字符串")
+    if "bank" in spec:
+        require(isinstance(spec["bank"], str) and spec["bank"], f"{path} 的 bank 应为非空字符串")
+        require(names(spec["clips"], path), f"{path} 至少指定一个动作")
+    else:
+        require("symbols" in spec, f"{path} 未指定 bank 和 clips 时须指定 symbols")
+    if "symbols" in spec:
+        symbols = spec["symbols"]
+        require(isinstance(symbols, dict) and symbols, f"{path} 的 symbols 应为非空对象")
+        for name, span in symbols.items():
+            require(name and isinstance(span, list) and len(span) == 2
+                    and all(type(n) is int for n in span) and 0 <= span[0] < span[1] <= 2**32,
+                    f"{path} 的 symbols.{name} 应为 [起始帧, 结束帧（不含）]")
+        require(len({bank_id(name) for name in symbols}) == len(symbols), f"{path} 的符号标识重复")
+
+
 def manifest(project):
     path = project / MANIFEST
     require(not path.is_symlink(), f"{path} 不能是符号链接")
@@ -42,20 +74,12 @@ def manifest(project):
         unknown = set(rules) - {"files", "atlases", "animations"}
         require(not unknown, f"未知字段 {sorted(unknown)}")
         names(rules.get("files", []), "files")
-        for group, ext in (("atlases", ".xml"), ("animations", ".zip")):
+        for group, ext, validate in (("atlases", ".xml", atlas_rule), ("animations", ".zip", animation_rule)):
             entries = rules.get(group, {})
             require(isinstance(entries, dict), f"{group} 应为对象")
             for name, spec in entries.items():
                 require(name.endswith(ext), f"{name} 应以 {ext} 结尾")
-                if group == "atlases":
-                    names(spec, name)
-                else:
-                    require(name.startswith("anim/"), f"{name} 应位于 anim/")
-                    require(isinstance(spec, dict) and set(spec) == {"bank", "build", "clips"},
-                            f"{name} 应包含 bank、build 和 clips")
-                    for key in ("bank", "build"):
-                        require(isinstance(spec[key], str) and spec[key], f"{name} 的 {key} 应为非空字符串")
-                    require(names(spec["clips"], name), f"{name} 至少指定一个动作")
+                validate(name, spec)
         return rules
     except ValueError as exc:
         raise ValueError(f"{path}: {exc}") from exc
@@ -72,6 +96,16 @@ def texture(data, total=None):
         require(width and height and length, "KTEX 贴图层为空")
         size += length
     require(size <= total, "KTEX 像素数据截断")
+    return struct.unpack_from("<HH", data, 8)
+
+
+def extent(entry, name, axis):
+    try:
+        low, high = (float(entry.get(axis + i, "nan")) for i in ("1", "2"))
+    except ValueError as exc:
+        raise ValueError(f"{name} 的 {axis} 坐标应为数值") from exc
+    require(0 <= low < high <= 1, f"{name} 需要 0 <= {axis}1 < {axis}2 <= 1")
+    return high - low
 
 
 def atlas(bundle, path, required):
@@ -85,15 +119,23 @@ def atlas(bundle, path, required):
         filename = node.get("filename", "")
         image = (PurePosixPath(path).parent / filename).as_posix()
         require(filename.endswith(".tex") and image in bundle, f"缺少图集贴图 {image}")
+    size = None
+    if isinstance(required, dict):
+        require(len(textures) == 1, "指定切片尺寸时图集应只引用一张贴图")
+        width, height = texture(bundle[image])
+        size, required = required["size"], required["icons"]
+    required = set(required or [])
     icons = set()
     for entry in root.findall("Elements/Element"):
         name = entry.get("name")
         require(name and name not in icons, f"缺少或重复的图标名 {name}")
         icons.add(name)
-        for coord in ("u1", "u2", "v1", "v2"):
-            value = float(entry.get(coord, "nan"))
-            require(math.isfinite(value), f"{name} 的 {coord} 无效")
-    for name in required or []:
+        u, v = extent(entry, name, "u"), extent(entry, name, "v")
+        if size and name in required:
+            actual = (u * width, v * height)
+            require(all(math.isclose(a, b, abs_tol=0.001) for a, b in zip(actual, size)),
+                    f"{name} 切片尺寸为 {actual[0]:g}×{actual[1]:g}，预期 {size[0]}×{size[1]}")
+    for name in sorted(required):
         require(name in icons, f"图集缺少图标 {name}")
 
 
@@ -127,8 +169,37 @@ def bank_id(name):
     return value
 
 
+def verify_symbols(build, symbols, frame_count, required):
+    # BILD v6 按符号标识索引。每条记录可持续多帧，不能用记录条数推断覆盖范围。
+    wanted = {bank_id(name): name for name in required}
+    found = {}
+    for _ in range(symbols):
+        symbol, count = build.number(), build.number()
+        frame_count -= count
+        if symbol not in wanted:
+            build.skip(count * 32)
+            continue
+        name = wanted[symbol]
+        require(name not in found, f"build 重复符号 {name}")
+        spans = found[name] = []
+        for start, duration, vertex, length in struct.iter_unpack("<II16xII", build.take(count * 32)):
+            require(duration and start + duration <= 2**32, f"符号 {name} 的帧时长无效")
+            if length:
+                spans.append((start, start + duration, vertex + length))
+    require(frame_count == 0, "build 符号帧数不一致")
+    vertices = build.number()
+    build.skip(vertices * 24)
+    for name, (cursor, end) in required.items():
+        require(name in found, f"build 缺少符号 {name}")
+        for start, stop, limit in sorted(found[name]):
+            require(limit <= vertices, f"符号 {name} 的顶点范围越界")
+            if start <= cursor:
+                cursor = max(cursor, stop)
+        require(cursor >= end, f"符号 {name} 未覆盖第 {cursor} 帧")
+
+
 def verify_animation(parts, spec):
-    require("build.bin" in parts and "anim.bin" in parts, "清单要求同包包含 build.bin 与 anim.bin")
+    require("build.bin" in parts, "清单要求包含 build.bin")
     build = Reader(parts["build.bin"])
     require(build.take(4) == b"BILD" and build.number() == 6, "清单检查仅支持 BILD v6")
     symbols, frame_count = build.number(), build.number()
@@ -137,17 +208,11 @@ def verify_animation(parts, spec):
     for _ in range(build.number()):
         name = build.string()
         require(name.endswith(".tex") and name in parts, f"build 引用的贴图缺失 {name}")
-    # v6 每个符号有两个 uint32 头字段，每个符号帧 32 字节。
-    frames = 0
-    for _ in range(symbols):
-        build.skip(4)
-        count = build.number()
-        frames += count
-        build.skip(count * 32)
-    require(frames == frame_count, "build 符号帧数不一致")
-    build.skip(build.number() * 24)  # 每个顶点 6 个浮点数
+    verify_symbols(build, symbols, frame_count, spec.get("symbols", {}))
+    if "clips" not in spec:
+        return
 
-
+    require("anim.bin" in parts, "清单要求同包包含 anim.bin")
     anim = Reader(parts["anim.bin"])
     require(anim.take(4) == b"ANIM" and anim.number() == 4, "清单检查仅支持 ANIM v4")
     elements, frame_count, events = anim.number(), anim.number(), anim.number()

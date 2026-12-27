@@ -1,0 +1,16 @@
+<Atlas><Texture filename="fkv.tex" /><Elements>
+    <Element name="fkv_tower.tex" u1="0.0" u2="0.25" v1="0.75" v2="1.0" />
+    <Element name="fkv_flower.tex" u1="0.25" u2="0.5" v1="0.75" v2="1.0" />
+    <Element name="fkv_pollen.tex" u1="0.5" u2="0.75" v1="0.75" v2="1.0" />
+    <Element name="fkv_staff.tex" u1="0.75" u2="1.0" v1="0.75" v2="1.0" />
+    <Element name="fkv_queen.tex" u1="0.0" u2="0.25" v1="0.5" v2="0.75" />
+    <Element name="fkv_grub.tex" u1="0.25" u2="0.5" v1="0.5" v2="0.75" />
+    <Element name="fkv_wick.tex" u1="0.5" u2="0.75" v1="0.5" v2="0.75" />
+    <Element name="fkv_silk.tex" u1="0.75" u2="1.0" v1="0.5" v2="0.75" />
+    <Element name="fkv_heart.tex" u1="0.0" u2="0.25" v1="0.25" v2="0.5" />
+    <Element name="fkv_pie.tex" u1="0.25" u2="0.5" v1="0.25" v2="0.5" />
+    <Element name="fkv_soup.tex" u1="0.5" u2="0.75" v1="0.25" v2="0.5" />
+    <Element name="fkv_seal.tex" u1="0.75" u2="1.0" v1="0.25" v2="0.5" />
+    <Element name="fkv_cocoon.tex" u1="0.0" u2="0.25" v1="0.0" v2="0.25" />
+    <Element name="fkv_wrap.tex" u1="0.25" u2="0.5" v1="0.0" v2="0.25" />
+</Elements></Atlas>
