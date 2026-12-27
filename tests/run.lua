@@ -5,6 +5,7 @@ if root == "." then package.path = package.path .. ";./examples/relics/scripts/?
 local test = require("tests.test")
 local suites = #arg > 0 and arg or {
     "application", "modules", "prefabs", "character", "recipes", "example", "docs", "chain", "regimes",
+    "persistence", "network", "combat", "buff", "skill", "boss",
     "relic_boss", "relic_weather", "relic_ecology", "relics",
 }
 for _, name in ipairs(suites) do
