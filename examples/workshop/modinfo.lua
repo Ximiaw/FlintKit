@@ -1,6 +1,6 @@
-name = "mDST | 彩石工坊"
+name = "FlintKit | 彩石工坊"
 description = "用两块燧石制作一枚青色路标石，丢在地上标记路线。"
-author = "mDST_FW contributors"
+author = "FlintKit contributors"
 version = "1.0.0"
 api_version = 10
 dst_compatible = true

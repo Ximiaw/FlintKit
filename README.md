@@ -1,74 +1,87 @@
-# mDST_FW
+# FlintKit · 燧石工具箱
 
-面向《饥荒联机版》（DST）模组作者的 Lua 框架。用表或链式方法声明角色、物品、制作配方和游戏回调，统一检查配置，再交给游戏注册。运行时只依赖 DST 提供的 Lua 5.1 环境和游戏接口。
+[![Lua CI](https://github.com/Ximiaw/FlintKit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ximiaw/FlintKit/actions/workflows/ci.yml)
+[![Lua 5.1](https://img.shields.io/badge/Lua-5.1-2C2D72)](#本地验证)
+[![MIT](https://img.shields.io/badge/License-MIT-397A59)](LICENSE)
 
-**第一次使用**可从[彩石工坊](examples/workshop/modmain.lua)开始。它把两块燧石加工成可拾取、堆叠的青色路标石，演示了物品、配方、模组选项和客户端分工。示例引用游戏已安装的资源，不附带游戏素材。
+**FlintKit 是一个给《饥荒联机版》（DST）模组作者用的 Lua 框架。** 用链式调用或配置表定义角色、物品和配方。框架会先检查配置和重名，再按模块优先级注册，并将实体的公共初始化与主模拟端逻辑分开。
 
-## 运行示例
-
-在仓库根目录运行 `make example`，将生成的整个 `dist/mdst_workshop/` 目录复制到游戏的 `mods/` 下。也可从 GitHub Actions 成功运行的附件下载 `mdst_workshop`，将内容解压到同名目录。确认 `mods/mdst_workshop/modinfo.lua` 直接存在。
-
-在新测试世界启用「mDST | 彩石工坊」。在制作菜单找到「路标石」，检查默认产量为一枚。丢到地面应呈青色，背包图标沿用燧石。再将模组选项改成两枚，重开世界验证。联机测试请让主机和远程客户端都安装同一版本。
+[接入已有模组](#接入已有模组) · [运行彩石工坊](#运行彩石工坊) · [模块指南](#模块指南) · [架构与扩展](docs/architecture.md)
 
 ## 接入已有模组
 
-将 [scripts/mdst.lua](scripts/mdst.lua) 和 [scripts/mdst/](scripts/mdst/) 放到模组的 `scripts/` 下。分发时保留 [LICENSE](LICENSE)。使用旧入口时另带 [scripts/core/](scripts/core/)。仓库根目录是库，示例的 `modinfo.lua` 和 `modmain.lua` 不需要覆盖你的文件。
+从[源码包](https://github.com/Ximiaw/FlintKit/archive/refs/heads/main.zip)中取出 [mdst.lua](scripts/mdst.lua) 和整个 [mdst/](scripts/mdst/) 目录，放进模组的 `scripts/`。保留自己的 `modinfo.lua` 和 `modmain.lua`，无需安装额外的 Lua 库。
 
-以下代码可直接放在已有模组的 `modmain.lua`，给绳索新增一条制作配方。
+```text
+my_mod/
+├── modinfo.lua
+├── modmain.lua
+└── scripts/
+    ├── mdst.lua
+    └── mdst/
+```
+
+> 仓库原名 `mDST_FW`。改名后 Lua 入口仍是 `require("mdst")`。使用旧版 `core.application` 的项目还需复制 [scripts/core/](scripts/core/)，详见[迁移指南](docs/migration.md)。
+
+### 第一条配方
+
+在 `modmain.lua` 中加入下面的代码，让玩家用两份草和一根树枝制作绳索。它使用游戏已有的材料、产物和图标，无需准备美术资源。
 
 ```lua
 local app = require("mdst").new(env)
 
-app:add("recipes", {
-    name = "garden_rope",
-    ingredients = {
-        { type = "cutgrass", amount = 2 },
-        { type = "twigs", amount = 1 },
-    },
-    config = { product = "rope" },
-    description = "把草和细枝拧成绳。",
-    filters = { "REFINE" },
-})
+app:recipes():new()
+    :set_name("garden_rope")
+    :add_ingredient("cutgrass", 2)
+    :add_ingredient("twigs", 1)
+    :set_config({ product = "rope" })
+    :set_description("把草和细枝拧成绳。")
+    :set_filters({ "REFINE" })
+    :finish()
 
 app:finish()
 ```
 
-`app:add("recipes", config)` 等价于 `app:recipes():new(config):finish()`。构建器的 `:finish()` 返回应用，只有 `app:finish()` 会执行注册。建议每个模组创建一个应用，由各功能文件接收同一实例，最后统一提交。
+这里有两次 `finish()`。第一次结束配方的链式配置，返回应用。最后的 `app:finish()` 才会检查并注册全部声明。多个功能文件可以[共用同一个应用](docs/architecture.md#从声明到生成)，在入口统一提交。
 
-新增角色或预制件时，推荐用 `app:prefab_file("garden_items")` 指定唯一文件名，并在 `scripts/prefabs/garden_items.lua` 返回 `require("mdst").export("garden_items")`。这样游戏能在自己的预制件加载阶段收集依赖。完整写法见[预制件指南](docs/prefabs.md)。
+如果配方已经整理成表，可以直接用 `app:add("recipes", config)`。[配方指南](docs/recipes.md)展示了表写法、角色限制和拆解回收。
 
-## 按任务查文档
+## 运行彩石工坊
 
-| 目标 | 模块和参考 |
+[彩石工坊](examples/workshop/modmain.lua) 是一个完整的示例模组。用两块燧石制作一枚路标石，丢到地面时呈青色，收进背包后可以堆叠。模组选项还能把每次的产量改为两枚。
+
+1. 在仓库根目录运行 `make example`，或从 [GitHub Actions](https://github.com/Ximiaw/FlintKit/actions/workflows/ci.yml?query=branch%3Amain) 最近一次成功运行中下载 `mdst_workshop` 附件。
+2. 将 `dist/mdst_workshop/` 复制到游戏的 `mods/` 下。若使用附件，解压到 `mods/mdst_workshop/`，确保该目录下能直接看到 `modinfo.lua`。
+3. 在新测试世界启用「FlintKit | 彩石工坊」，搜索「路标石」并试做一枚。联机时，主机和客户端都要安装同一版本。
+
+想知道物品如何进入游戏？对照看 [modmain.lua](examples/workshop/modmain.lua) 里的 `app:prefab_file(...)` 和[预制件文件](examples/workshop/scripts/prefabs/mdst_workshop_items.lua)里的 `export(...)`。前者收集定义，后者在游戏加载预制件时交给引擎。
+
+## 模块指南
+
+| 想做什么 | 从哪里开始 |
 | --- | --- |
-| 创建角色、基础皮肤、起始物品、战斗和幽灵效果 | [character](docs/character.md) |
-| 定义实体、拾取物、装备和组件 | [prefabs](docs/prefabs.md) |
-| 定义常规、角色、拆解配方和制作分类 | [recipes、filters](docs/recipes.md) |
-| 注册资源、图标和多语言文本 | [resources、strings](docs/modules.md#资源与文案) |
-| 修改现有实体、组件、界面和状态图 | [hooks](docs/modules.md#游戏回调) |
-| 接收和发送客户端、服务端及分片消息 | [rpc](docs/modules.md#跨端消息) |
-| 增加食材标签及烹饪配方 | [cooking](docs/modules.md#食材与料理) |
-| 拆分文件、开发自定义模块、理解注册顺序 | [架构与扩展](docs/architecture.md) |
-| 继续使用旧链、排查错误、游戏内验收 | [迁移与检查](docs/migration.md) |
+| 创建角色，设置皮肤、初始物品、战斗和幽灵效果 | [角色与基础皮肤](docs/character.md) |
+| 制作可拾取、可装备的物品，配置组件和两端回调 | [预制件与物品](docs/prefabs.md) |
+| 添加制作分类、普通配方、角色专属配方和拆解规则 | [配方与筛选器](docs/recipes.md) |
+| 注册图集、地图图标和多语言文本 | [资源与文案](docs/modules.md#资源与文案) |
+| 修改已有实体、组件、界面和状态图 | [游戏回调](docs/modules.md#游戏回调) |
+| 在客户端、服务端与世界分片之间传递消息 | [跨端消息](docs/modules.md#跨端消息) |
+| 定义食材标签和烹饪锅配方 | [食材与料理](docs/modules.md#食材与料理) |
+| 编写自己的模块，指定注册优先级 | [实现自定义模块](docs/architecture.md#实现自定义模块) |
 
 ## 本地验证
 
-单元测试仅需要 Lua。在仓库根目录运行以下命令。
+只运行测试需要 Lua 5.1。完整检查还需 Make、对应版本的 `luac` 和 Luacheck。
 
 ```sh
-lua5.1 tests/run.lua
-lua5.1 tests/run.lua character prefabs
+lua5.1 tests/run.lua                    # 全部离线测试
+lua5.1 tests/run.lua character prefabs  # 只测角色与预制件
+make check                             # 语法、静态分析、测试和示例打包
+make check LUA=lua5.4 LUAC=luac5.4      # 额外兼容性检查
 ```
 
-完整检查还需要 Make、对应的 `luac` 和 Luacheck。在 Debian 或 Ubuntu 可安装 `make lua5.1 lua5.4 lua-check`。
-
-```sh
-make check
-make check LUA=lua5.4 LUAC=luac5.4
-```
-
-[CI](.github/workflows/ci.yml) 在两个版本执行语法检查、静态分析、模拟接口测试和打包后的示例加载测试。5.4 仅用于额外兼容性检查。离线测试不能确认美术资源、游戏版本差异或真实的网络复制效果。
+[CI](.github/workflows/ci.yml) 会执行上面的入门配方，并在模拟环境中加载打包后的示例。美术资源、存档和真实联机同步仍需按[发布前检查清单](docs/migration.md#发布前检查)进游戏验证。
 
 ## 许可
 
-框架和本仓库的示例代码采用 [MIT 许可](LICENSE)。游戏及第三方资源的权利归各自权利人所有。
+框架与示例代码采用 [MIT 许可](LICENSE)。分发时请保留版权和许可声明。游戏及第三方资源的权利归各自权利人所有。
