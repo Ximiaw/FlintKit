@@ -79,11 +79,12 @@ return function(app, chain)
     }
     if chain then
         app:ui():new()
-            :set_id("expedition"):set_title("星火远征"):set_icon("tab_book.tex"):set_open(false)
+            :set_id("expedition"):set_group("flintkit"):set_title("星火远征"):set_icon("tab_book.tex"):set_open(false)
             :set_width(354):set_x(374):set_y(-45):set_columns(2):set_pages(pages):finish()
     else
         app:add("ui", {
-            id = "expedition", title = "星火远征", icon = "tab_book.tex", open = false, width = 354, x = 374,
+            id = "expedition", group = "flintkit", title = "星火远征", icon = "tab_book.tex", open = false,
+            width = 354, x = 374,
             y = -45, columns = 2, pages = pages,
         })
     end

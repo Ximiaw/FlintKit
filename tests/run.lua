@@ -3,12 +3,12 @@ local root = os.getenv("MDST_EXAMPLE") or "."
 package.path = root .. "/scripts/?.lua;./?.lua"
 if root == "." then
     package.path = package.path .. ";./examples/relics/scripts/?.lua;./examples/training/scripts/?.lua"
-    package.path = package.path .. ";./examples/expedition/scripts/?.lua"
+    package.path = package.path .. ";./examples/expedition/scripts/?.lua;./examples/beacon/scripts/?.lua"
 end
 local test = require("tests.test")
 local suites = #arg > 0 and arg or {
     "application", "builders", "dual", "modules", "prefabs", "character", "recipes", "example", "docs",
-    "chain", "regimes",
+    "chain", "regimes", "social", "beacon", "interaction", "runtime",
     "persistence", "network", "combat", "buff", "skill", "boss", "training",
     "equipment", "profession", "quest", "economy", "ai", "dungeon", "ui", "worldgen", "expedition",
     "archive", "relic_boss", "relic_weather", "relic_ecology", "relics",

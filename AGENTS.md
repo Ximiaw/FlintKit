@@ -26,10 +26,15 @@
 
 ## 两种声明写法
 
-- 五个示例都用 `api_style` 切换链式与配置表，只注册一次。业务回调和复杂配置在两条路径之间共享。`examples/archive/` 使用 `examples/relics/` 的长蜈代码。
-- 模块新增字段时同步检查 `adapter.methods`、[API 对照](docs/api.md)和对应示例。运行 `lua5.1 tests/run.lua builders dual` 比对两种入口，`make check` 会在两种模式下分别加载五个成品包。
+- 六个示例都用 `api_style` 切换链式与配置表，只注册一次。业务回调和复杂配置在两条路径之间共享。`examples/archive/` 使用 `examples/relics/` 的长蜈代码。
+- 模块新增字段时同步检查 `adapter.methods`、[API 对照](docs/api.md)和对应示例。运行 `lua5.1 tests/run.lua builders dual` 比对两种入口，`make check` 会在两种模式下分别加载六个成品包。
 
 ## 冒险示例
 
 - `scripts/mdst/adventure.lua` 按需安装七个运行时模块。`worldgen` 在独立的 `modworldgenmain.lua` 应用注册。客户端只读取网络字段，服务端从玩家状态推导目标、花费和奖励。
 - `make expedition` 构建星火远征。可用 `lua5.1 tests/run.lua ui worldgen expedition` 快速验证入口。修改业务时同步运行对应套件。离线专服自检参照 [演示指南](docs/expedition.md)，测试脚本仅放在隔离副本中，勿打入发布包。
+
+## 交互和联机验证
+
+- `scripts/mdst/gameplay.lua` 安装九个交互与运行时模块。`examples/beacon/` 同时使用三个安装器。运行 `make beacon` 和 `lua5.1 tests/run.lua interaction runtime social beacon ui dual` 检查。实际玩家路径见[烽火驿站](docs/beacon.md)。
+- 远征、训练场和驿站共用 HUD 的 `flintkit` 组。列表提交需验证所属玩家和版本，服务端根据会话重验目标。改动界面时检查所有同组入口的间距、收起、重连和卸载。

@@ -18,7 +18,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y lua${{ matrix.lua }} lua-check
-      - name: Syntax, lint, tests and both API styles for five packaged mods
+      - name: Syntax, lint, tests and both API styles for six packaged mods
         run: make check LUA=lua${{ matrix.lua }} LUAC=luac${{ matrix.lua }}
       - name: Upload example mod
         if: matrix.lua == '5.1'
@@ -54,4 +54,11 @@ jobs:
         with:
           name: fk_archive_trial
           path: dist/fk_archive_trial/
+          if-no-files-found: error
+      - name: Upload Beacon mod
+        if: matrix.lua == '5.1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: fk_beacon
+          path: dist/fk_beacon/
           if-no-files-found: error

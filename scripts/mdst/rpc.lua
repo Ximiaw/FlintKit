@@ -1,5 +1,5 @@
 local check = require("mdst.check")
-local methods = require("mdst.methods")("to namespace name guard fn")
+local methods = require("mdst.methods")("to namespace name guard fn params interval", { param = "params" })
 
 -- Direction describes the receiver. All peers install the same handlers.
 local routes = {
@@ -15,13 +15,9 @@ local function prepare(ctx, c)
     check.string(namespace, "namespace")
     local name = check.id(c.name, "rpc.name")
     ctx:claim("rpc " .. c.to .. " " .. namespace, name)
-    local handler = check.type(c.fn, "function", "fn")
-    if c.guard ~= nil then
-        check.type(c.guard, "function", "guard")
-        handler = function(...)
-            if c.guard(...) then return c.fn(...) end
-        end
-    end
+    check.type(c.fn, "function", "fn")
+    if c.guard ~= nil then check.type(c.guard, "function", "guard") end
+    local handler = require("mdst.rpc_policy")(ctx, c)
     local add = ctx:api(route[1])
     return function() add(namespace, name, handler) end
 end

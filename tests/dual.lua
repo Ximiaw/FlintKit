@@ -64,7 +64,7 @@ local function same(a, b, path)
     end
 end
 
-for _, name in ipairs({ "workshop", "training", "expedition", "archive", "relics" }) do
+for _, name in ipairs({ "workshop", "training", "expedition", "archive", "relics", "beacon" }) do
     test("dual declaration parity: " .. name, function()
         local root, info = "examples/" .. name .. "/", {}
         run(root .. "modinfo.lua", info)

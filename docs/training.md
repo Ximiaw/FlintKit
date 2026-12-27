@@ -7,7 +7,7 @@
 ## 试玩
 
 1. 在仓库根目录执行 `make training`。主机、客户端和专服使用相同的 `mods/fk_training/` 目录，里面应直接包含 `modinfo.lua`。使用 CI 附件时解压进此目录。
-2. 在独立的生存测试世界启用「FlintKit | 共鸣训练场」。进入地表，在开阔陆地点击左上角的「训练」按钮。附近 14 个单位内没有晶柱时，尝试在自身 X 坐标加 4 处召唤一根晶柱，召唤冷却 12 秒。
+2. 在独立的生存测试世界启用「FlintKit | 共鸣训练场」。进入地表，在开阔陆地点击左上角双剑图标，打开训练面板，再点「召唤 / 共鸣」。附近 14 个单位内没有晶柱时，尝试在自身 X 坐标加 4 处召唤一根晶柱，召唤冷却 12 秒。
 3. 站在附近再点一次释放共鸣。每次消耗 1 点饥饿，冷却 1.5 秒。命中会触发被动蓄力，每层让下次共鸣增加 12 点基础伤害。最多 3 层，10 秒没有刷新则清空。
 4. 晶柱有 300 生命和 40 护盾。生命降至一半时转为第二阶段，脉冲间隔从 6 秒缩短至 4 秒。累计有目标的战斗时间达到 24 秒时进入狂暴，间隔再减半。脉冲削去目标 1 层蓄力，狂暴时削去 2 层。
 5. 击碎晶柱后，最后命中的玩家胜场加 1。可以重复召唤。胜场、冷却和蓄力随玩家保存。晶柱自身保留生命、防御和阶段，重载后重新建立仇恨。
@@ -16,7 +16,7 @@
 
 ## 从鼠标点击到伤害结算
 
-[面板](../examples/training/scripts/fk_training/panel.lua)用原版控件显示同步字段，按钮仅发送无参数 RPC。[玩家逻辑](../examples/training/scripts/fk_training/player.lua)在服务端检查身份、存活状态、请求间隔、附近目标和资源。[晶柱逻辑](../examples/training/scripts/fk_training/guardian.lua)负责防御、Boss 技能和战斗进度。
+[面板](../examples/training/scripts/fk_training/panel.lua)通过 [UI 模块](ui.md)显示同步字段，按钮仅发送无参数 RPC。[玩家逻辑](../examples/training/scripts/fk_training/player.lua)在服务端检查身份、存活状态、请求间隔、附近目标和资源。[晶柱逻辑](../examples/training/scripts/fk_training/guardian.lua)负责防御、Boss 技能和战斗进度。
 
 | 模块 | 训练场用法 |
 | --- | --- |

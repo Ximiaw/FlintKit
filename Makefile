@@ -5,8 +5,9 @@ RELICS := dist/fk_relics
 ARCHIVE := dist/fk_archive_trial
 TRAINING := dist/fk_training
 EXPEDITION := dist/fk_expedition
+BEACON := dist/fk_beacon
 
-.PHONY: check syntax test lint example relics archive training expedition smoke smoke-style
+.PHONY: check syntax test lint example relics archive training expedition beacon smoke smoke-style
 
 check: syntax lint test smoke
 
@@ -50,7 +51,7 @@ expedition:
 	cp -R scripts/mdst scripts/mdst.lua $(EXPEDITION)/scripts/
 	cp LICENSE $(EXPEDITION)/
 
-smoke: example relics archive training expedition
+smoke: example relics archive training expedition beacon
 	$(MAKE) smoke-style STYLE=table
 	$(MAKE) smoke-style STYLE=chain
 
@@ -62,3 +63,10 @@ smoke-style:
 	MDST_EXAMPLE=$(ARCHIVE) $(LUA) tests/run.lua archive chain relic_boss
 	MDST_EXAMPLE=$(TRAINING) $(LUA) tests/run.lua training
 	MDST_EXAMPLE=$(EXPEDITION) $(LUA) tests/run.lua worldgen expedition
+	MDST_EXAMPLE=$(BEACON) $(LUA) tests/run.lua beacon
+
+beacon:
+	mkdir -p $(BEACON)
+	cp -R examples/beacon/. $(BEACON)/
+	cp -R scripts/mdst scripts/mdst.lua $(BEACON)/scripts/
+	cp LICENSE $(BEACON)/

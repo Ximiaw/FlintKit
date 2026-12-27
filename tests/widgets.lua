@@ -4,7 +4,7 @@ return function()
     local ui = { labels = {}, widgets = {} }
     local function widget()
         local w = {
-            inst = {}, image = { SetSize = function(self, n) self.width = n end, SetPosition = noop },
+            inst = {}, events = {}, image = { SetSize = function(self, n) self.width = n end, SetPosition = noop },
             SetTint = noop, SetClickable = noop, SetRegionSize = noop,
             SetTextSize = noop, SetColour = noop, SetTextColour = noop, SetTextDisabledColour = noop,
         }
@@ -19,14 +19,25 @@ return function()
         end
         function w:SetHoverText(label) ui.labels[label] = self end
         function w:ForceImageSize(width, height) self.image:SetSize(width, height) end
-        w.SetScale = noop
+        function w:SetOnGainFocus(fn) self.focus = fn end
+        function w:SetOnLoseFocus(fn) self.blur = fn end
+        function w:SetScale(n) self.scale = n end
         function w:SetString(text) self.text = text end
         function w:Show() self.hidden = false end
         function w:Hide() self.hidden = true end
         function w:Disable() self.disabled = true end
         function w:Enable() self.disabled = false end
         function w:SetOnClick(fn) self.click = fn end
-        function w.inst.ListenForEvent(_, name, fn) assert(name == "onremove") w.remove = fn end
+        w.SetTruncatedString = w.SetString
+        function w.inst.ListenForEvent(_, name, fn, source)
+            if not source then assert(name == "onremove") w.remove = fn return end
+            assert(not w.events[name])
+            w.events[name] = { fn = fn, source = source }
+        end
+        function w.inst.RemoveEventCallback(_, name, fn, source)
+            assert(w.events[name].source == source and w.events[name].fn == fn)
+            w.events[name] = nil
+        end
         function w.inst.DoPeriodicTask(_, interval, fn)
             w.draw, w.interval = fn, interval
             return { Cancel = function() w.cancelled = true end }
@@ -54,6 +65,8 @@ return function()
         if path:match("^widgets/") then return widget end
         return require(path)
     end
-    ui.controls = function(owner) return { owner = owner, topleft_root = widget() } end
+    ui.controls = function(owner)
+        return { owner = owner, topleft_root = widget(), top_root = widget(), topright_root = widget() }
+    end
     return ui
 end
