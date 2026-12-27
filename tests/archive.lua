@@ -77,9 +77,15 @@ test("archive: saved checkpoints own their colors and reject invalid counters or
     local saved = trial:save()
     saved.checkpoint.parts[1].hp = 1
     assert(trial:rollback().parts[1].hp == 500)
-    test.raises("rage", function() Trial.new(c, { rage = 3 }) end)
-    test.raises("bank", function() Trial.new(c, { score = 4, bank = 5 }) end)
-    test.raises("counters", function() Trial.new(c, { score = .5 }) end)
+    local function reject(field, value, message)
+        local invalid = trial:save()
+        invalid[field] = value
+        test.raises(message or field, function() Trial.load(c, invalid) end)
+    end
+    reject("rage", 3)
+    reject("bank", 5)
+    reject("score", .5, "counters")
+    for _, field in ipairs({ "checkpoint", "bank", "score", "rage" }) do reject(field, nil) end
     for _ = 1, 50 do c:kill(1) end
-    test.raises("checkpoint", function() Trial.new(c, saved) end)
+    test.raises("checkpoint", function() Trial.load(c, saved) end)
 end)

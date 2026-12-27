@@ -302,15 +302,17 @@ test("one surviving player prevents rollback, leaving locks the boss and timeout
     assert(counts.thulecite == 1 and counts.nightmarefuel == 1)
 end)
 
-test("legacy saves bank existing progress and never reissue old milestones", function()
-    local anchor, _, _, counts = game()
-    anchor:OnLoad({ fk_archive = sample(92):save() })
+test("archive: incomplete records cannot restore partial progress", function()
+    local anchor = game()
     local arena = anchor.fk_arena
+    local chain = sample(92):save()
+    anchor:OnLoad({ fk_archive = chain })
+    anchor:OnLoad({ fk_trial = {} })
+    assert(not arena.chain and not arena.trial)
+    test.raises("checkpoint", function() anchor:OnLoad({ fk_archive = chain, fk_trial = {} }) end)
+    assert(not arena.chain and not arena.trial)
     arena:wake()
-    advance(arena)
-    arena.actors[1].events.death()
-    for _ = 1, 30 do arena:tick() end
-    assert(#arena.chain.parts == 92 and arena.trial.score == 0 and not counts.thulecite)
+    assert(#arena.chain.parts == 200 and arena.trial.score == 0)
 end)
 
 test("rewards search for a walkable patch near a puzzle on the edge of the cave", function()

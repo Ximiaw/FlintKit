@@ -72,7 +72,7 @@
 | `boss/lanes.lua` | 场地坐标、预警时序、命中判定与效果 |
 | `boss/view.lua` | 注册联网体节、宝石、洞口与预警等表现，复用游戏本地动画 |
 
-解密台的 `fk_arena` 管理一场战斗。未完成时写入 `fk_archive` 体节快照与 `fk_trial` 阶段起点、分数和怒气。旧档从当前进度开始计分。已通关只写 `fk_archive_won` 完成标记。读取未完成的战斗后，玩家靠近时重新出洞。临时实体、移动进度、预警和攻击计时不持久化。完成时世界收到 `fk_archive_defeated` 事件，参数 `data.anchor` 指向解密台，`data.score` 是最终团队分数。
+解密台的 `fk_arena` 管理一场战斗。未完成时写入 `fk_archive` 体节快照与 `fk_trial` 阶段起点、分数和怒气。缺少任一记录时不恢复战斗，玩家下次靠近时从 200 节开始。已通关只写 `fk_archive_won` 完成标记。读取未完成的战斗后，玩家靠近时重新出洞。临时实体、移动进度、预警和攻击计时不持久化。完成时世界收到 `fk_archive_defeated` 事件，参数 `data.anchor` 指向解密台，`data.score` 是最终团队分数。
 
 本机 DST 的 `scripts.zip` 中，`prefabs/archive_orchestrina_main.lua` 和 `prefabs/archive_centipede.lua` 提供锚点和原版实体名。动画和特效接口参考 `prefabs/shadowthrall_centipede.lua`、`gem.lua`、`tentacle_pillar_hole.lua`、`reticuleaoe.lua`、`deer_fx.lua`、`groundpoundringfx.lua`、`alterguardian_laser.lua` 和 `sporecloud.lua`。伤害、冻结和减速接口参考 `components/health.lua`、`freezable.lua` 和 `locomotor.lua`。战斗倍率参考 `components/combat.lua`，护符和装备栏参考 `prefabs/amulet.lua` 及 `components/equippable.lua`。
 
