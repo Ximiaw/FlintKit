@@ -155,7 +155,7 @@ function Shop:save()
     return data
 end
 
-function Shop:load(data)
+function Shop:prepare_load(data)
     if self.closed or self.busy or not self.ctx:need("TheWorld").ismastersim then return false end
     check.type(data, "table", "economy save")
     assert(amount(data.coins, 0) and amount(data.sequence, 0), "invalid coins or sequence")
@@ -173,10 +173,15 @@ function Shop:load(data)
     if self.config.refresh then
         deadline = self.config.now() + check.number(data.remaining, "remaining", 0, self.config.refresh)
     end
-    self.coins, self.sequence, self.items, self.inventory, self.deadline =
-        data.coins, data.sequence, items, inventory, deadline
-    return true
+    return {
+        set = {
+            coins = data.coins, sequence = data.sequence, items = items, inventory = inventory, deadline = deadline,
+        },
+        clear = deadline == nil and { "deadline" } or nil,
+    }
 end
+
+Shop.load = require("mdst.persistence_group").load
 
 function Shop:detach()
     if self.closed then return false end

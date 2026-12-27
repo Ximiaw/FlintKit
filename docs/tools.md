@@ -33,7 +33,7 @@ python3 tools/flint.py pack projects/pine_camp
 
 ## 检查模组资源
 
-`check`、`pack`、`release` 在写包前校验项目文件。缺少图集贴图、重复图标、非数值或缺失的 UV 坐标、KTEX 贴图层数据截断、动画包无法解压等问题都会报告路径。`anim/` 下的 ZIP 可以只含 `build.bin` 或 `anim.bin`。检查不会在磁盘上展开这些包。
+`check`、`pack`、`release` 在写包前校验项目文件。所有图集切片都应满足 `0 ≤ u1 < u2 ≤ 1` 且 `0 ≤ v1 < v2 ≤ 1`。缺少图集贴图、重复图标、坐标无效、KTEX 贴图层数据截断、动画包无法解压等问题都会报告路径。`anim/` 下的 ZIP 可以只含 `build.bin` 或 `anim.bin`。检查不会在磁盘上展开这些包。
 
 仅检查现有文件无法发现整个动画包被误删。对于动态生成的路径、必需图标和动作，在项目根目录增加可选的 `flint.assets.json`。下面的片段可用于咔哒蒸汽社的一台设备，[完整清单](../examples/automation/flint.assets.json)覆盖七台。
 
@@ -55,33 +55,70 @@ python3 tools/flint.py pack projects/pine_camp
 
 - 三个区块均可省略。路径相对项目根目录，使用正斜线，区分大小写。清单只用于开发，不进入发布 ZIP。只列模组自带文件，省略游戏原版提供的资源。
 - `files` 检查成品内的路径。`atlases` 的值是图集内的元素名，检查器还会从 XML 所在目录解析 `Texture` 的文件名。
-- `animations` 适用于同一 ZIP 内的 BILD v6 和 ANIM v4。它会读取 build 名称、贴图引用、动作所属 bank 的标识和帧记录。分离的动画和外观包或其他版本可列入 `files`，只做基础检查。实际画面、锚点、音效和游戏运行时依赖仍需实测。
+- `animations` 的 `build`、`bank` 和 `clips` 组合适用于同一 ZIP 内的 BILD v6 和 ANIM v4。它会读取 build 名称、贴图引用、动作所属 bank 的标识和帧记录。其他版本可列入 `files`，只做基础检查。
 - `pack` 校验失败时保留原有同名 ZIP。`release` 逐个检查并写入各个示例，某一包失败不会回滚已生成的其他包。
+
+### 按用途检查切片与替换符号
+
+[蛾灯守夜人的清单](../examples/vigil/flint.assets.json)对物品图标和封面分别指定尺寸，并检查手持武器和锅中料理的替换符号。下面仅保留藏昼杖与封面。
+
+```json
+{
+  "atlases": {
+    "images/fkv.xml": {"icons": ["fkv_staff.tex"], "size": [64, 64]},
+    "modicon.xml": {"icons": ["modicon.tex"], "size": [128, 128]}
+  },
+  "animations": {
+    "anim/fkv_staff.zip": {
+      "build": "fkv_staff",
+      "bank": "fkv_staff",
+      "clips": ["idle"],
+      "symbols": {"swap_object": [0, 32]}
+    }
+  }
+}
+```
+
+- `size` 按宽、高指定像素数。图集须引用一张 KTEX，检查器将 UV 跨度乘以首层宽高，允许 0.001 像素的舍入误差。尺寸仅约束 `icons` 中列出的切片，其他图标仍检查坐标和重名。
+- `symbols` 以符号名为键，值是从零起算的帧区间，包含起点、排除终点。`[0, 32]` 要求第 0 至 31 帧都有顶点数据。一条持续 32 帧的记录也可以通过。检查器按 BILD 中的标识匹配符号，检查覆盖空缺和顶点越界。只含外观的 ZIP 可以单独指定 `build` 和 `symbols`，省略 `bank` 和 `clips`。
+- 这些数值来自示例自身的资源约定。其他装备请按实际动作所需范围填写，并在游戏中复查手持、移动和重连后的显示。静态检查无法判断锚点、画面、音效及运行时替换调用是否正确。
 
 ## 对照客户端与专服日志
 
 ```sh
 python3 tools/flint.py logs --mod fk_automation client_log.txt Master/server_log.txt Caves/server_log.txt
 python3 tools/flint.py logs --json --mod fk_automation client_log.txt
+python3 tools/flint.py logs --mod fk_vigil --project examples/vigil client_log.txt Master/server_log.txt
 ```
 
 仅需 Python。参数按顺序指向本机已有日志，`--mod` 使用实际目录名，省略时统计所有加载记录。逐文件报告 DST 构建号、模组加载记录数，以及各类事件的次数、首个行号和时间。加载记录数包含重载，不能直接当成独立玩家数或成功运行次数。
 
-默认文本和 `--json` 摘要按参数顺序标识文件，不包含聊天、玩家名或原始错误行。要追溯原因，请按行号回到对应原始日志。JSON 的 `logs` 数组中每项含 `versions`、`loads`、`events` 和 `issues`。`mixed_versions` 表示是否发现多个构建版本。
+默认文本和 `--json` 摘要按参数顺序标识文件，不包含聊天、玩家名、命令正文或原始错误行。JSON 的 `logs` 数组中每项含 `versions`、`loads`、`events`、`issues` 和 `contexts`。`mixed_versions` 表示是否发现多个构建版本。
+
+`events` 保留全部事件计数。`contexts` 将告警按事件和来源线索分组，记录每组总数 `count` 和最先出现的 8 个行号 `lines`。例如 `contexts.asset.base_bank.lines` 可用于回查原版动画提示。指定 `--mod` 仍会报告其他模组和未知来源的告警。
+
+| 来源线索 | 判据 |
+| --- | --- |
+| `target_path`、`other_path`、`mod_path` | 告警行包含 `mods/目录名/`，按完整目录名区分指定模组和其他模组。未指定 `--mod` 时用 `mod_path` |
+| `target_tag` | 示例的 `[fk_…]` 前缀与指定模组目录一致，检查组合读档拒绝或发奖异常。带明确路径的日志优先按路径归类 |
+| `manifest` | 用 `--project` 提供含 `flint.assets.json` 的源码目录。告警中的 bank、build 或图集与文件路径须匹配清单中对应类别的完整名称 |
+| `base_bank` | 识别到本仓库实测遇到的原版动画库 `ghost`、`wilson`。与清单声明冲突时归为未知 |
+| `console` | Lua 错误带标准输入或控制台标记，或紧随控制台输入行。明确的模组路径优先 |
+| `unknown` | 缺少可靠线索。单独出现的 `attempt to call a nil value` 也会计入 Lua 错误，缺少上下文时保留为未知 |
 
 | 退出码 | 含义 |
 | --- | --- |
 | `0` | 在提供的日志范围里没有发现下列问题。世界生成重试、迁移和关服标记单独计数 |
-| `1` | 缺少构建号或指定模组加载记录、版本不一致，或识别到 Lua 异常、调用栈、存档保护、资源加载错误或世界生成失败 |
+| `1` | 缺少构建号或指定模组加载记录、版本不一致，或识别到 Lua 异常、调用栈、存档保护、奖励交付异常、资源加载错误或世界生成失败 |
 | `2` | 参数或文件读取失败 |
 
-检查按常见 DST 日志格式匹配，不能判定异常归属、检测所有原生崩溃或证明日志完整。关服仍需核对进程退出码。分片迁移还要比对目标分片上的角色和物品。参见[咔哒蒸汽社跨分片验收](automation-acceptance.md)。
+来源线索用于定位原始日志。模组代码也可能触发原版动画提示，控制台输入后也可能出现无关错误，需结合调用栈和复现步骤确认原因。检查按常见 DST 日志格式匹配，无法检测所有原生崩溃或证明日志完整。关服仍需核对进程退出码。分片迁移还要比对目标分片上的角色和物品。参见[咔哒蒸汽社跨分片验收](automation-acceptance.md)。
 
 ## 发布框架示例
 
-`make release` 直接从仓库源文件构建七个单独 ZIP，位于 `dist/release/`。每个包都有自己的框架模块路径，避免不同版本在同一 Lua 虚拟机里抢用 `package.loaded.mdst`。它们仍共享游戏自身的注册表，游戏实体、动作、配方、组件与网络命名仍需区分。请勿同时启用两份档案馆 Boss。
+`make release` 直接从仓库源文件构建八个单独 ZIP，位于 `dist/release/`。每个包都有自己的框架模块路径，避免不同版本在同一 Lua 虚拟机里抢用 `package.loaded.mdst`。它们仍共享游戏自身的注册表，游戏实体、动作、配方、组件与网络命名仍需区分。请勿同时启用两份档案馆 Boss。
 
-`make beacon` 等原有目标仍生成与教程路径一致的普通目录，适合对照源码调试。分发时优先用独立 ZIP。`make test-tools` 会在临时目录检验重复构建、损坏源码、符号链接、两个脚手架项目共存，以及七个 ZIP 解压后的两种 API。CI 的 `FlintKit-Demos` 附件包含七个 ZIP，先解开外层，再按需解压模组。
+`make beacon` 等原有目标仍生成与教程路径一致的普通目录，适合对照源码调试。分发时优先用独立 ZIP。`make test-tools` 会在临时目录检验重复构建、损坏源码、符号链接、两个脚手架项目共存，以及八个 ZIP 解压后的两种 API。CI 的 `FlintKit-Demos` 附件包含八个 ZIP，先解开外层，再按需解压模组。
 
 ## 本地 API 查询
 
@@ -110,9 +147,19 @@ local issues = audit.scan(app)
 for _, message in ipairs(issues) do print(message) end
 ```
 
-`scan` 返回所有未知顶层字段的诊断数组，不执行注册。例如将 `cooldown` 写成 `cooldon` 会报告 `skill[1]: unknown field cooldon`。需要在发现问题时中止的项目可改用 `audit.check(app)`，无误时返回原应用。可在修正后再正常预检。嵌套字段、业务取值、重名和依赖仍由各模块的 `prepare` 负责。
+`scan` 按原声明顺序返回诊断数组。默认检查顶层字段、[副本](dungeon.md)的房间、[对话](social.md)的节点和选项，以及 [RPC](modules.md#服务端-rpc-入参约束) 的参数。字段名漏写、多写、写错一个字符或调换相邻两个字符时，若只有一个候选就提示可能的拼写。两种声明写法使用相同的路径。
 
-自定义适配器默认从 `methods.set_xxx` 推导 `xxx`。复杂映射请在适配器上写 `config_fields = "id items tags"`。`config_fields = false` 或没有任何可推导字段的模块会跳过检查。`audit.fields(adapter)` 返回允许字段的独立集合或 nil。需要保留额外业务键的旧项目可以只打印诊断。
+```text
+dungeon[2].rooms[1].tikk: unknown field (did you mean tick?)
+dialogue[3].nodes.ask.options[2].whne: unknown field (did you mean when?)
+rpc[4].params[1].maax: unknown field (did you mean max?)
+```
+
+首个下标是该声明在整个应用中的序号。要在发现问题时中止，可在 `app:finish()` 前调用 `audit.check(app)`。检查通过时返回原应用，失败时一次报出全部未知字段，应用仍为 `open`。检查器不会修改配置或调用注册函数。仅调用 `app:finish()` 不会启用字段审计。业务取值、类型、重名和依赖仍由各模块的 `prepare` 检查。
+
+自定义适配器默认从 `methods.set_xxx` 推导 `xxx`。复杂映射可以指定 `config_fields = "id items tags"`，并按需声明[嵌套规则](architecture.md#为扩展声明嵌套字段)。未标记的子表可以携带自定义数据。`config_fields = false` 或没有任何可推导字段的模块会跳过检查。`audit.fields(adapter)` 返回允许的顶层字段集合副本或 nil。
+
+如果项目在房间等结构里附加了业务键，可以先用 `audit.scan(app)` 收集提示，或用 `audit.check(app, { nested = false })` 仅检查顶层。`scan` 接受相同选项。
 
 ## 编辑器补全
 

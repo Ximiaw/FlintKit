@@ -223,7 +223,7 @@ function Gear:save()
     return { records = records, slots = slots }
 end
 
-function Gear:load(data)
+function Gear:prepare_load(data)
     if not writable(self) then return false, "inactive" end
     check.type(data, "table", "equipment save")
     local schema, slots = self.schema, {}
@@ -252,9 +252,13 @@ function Gear:load(data)
         end
     end
     scan(self, slots)
-    self.records, self.slots = records, slots
-    return notify(self, "load")
+    return {
+        set = { records = records, slots = slots },
+        notify = function() notify(self, "load") end,
+    }
 end
+
+Gear.load = require("mdst.persistence_group").load
 
 function Gear:detach()
     if self.closed then return end

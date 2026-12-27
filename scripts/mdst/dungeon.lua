@@ -74,27 +74,45 @@ function Run:track(inst)
     return inst
 end
 
-local function clean(self, reason)
-    if self.task then self.task:Cancel() end
-    self.task, self.closing = nil, true
-    local room = self.config.rooms[self.index]
-    local ok, message = true
-    if room and room.exit then ok, message = pcall(room.exit, self.inst, self, reason) end
-    for entity in pairs(self.entities) do
-        if entity:IsValid() then entity:Remove() end
-    end
-    self.entities, self.runtime, self.closing, self.ticket = {}, {}, nil, nil
-    if not ok then
-        self.state, self.reason = "failed", "error"
-        error(message, 0)
-    end
+-- session 跨房间有效，ticket 只属于单个房间。两者均不可存档。
+function Run:is_current(session)
+    return session ~= nil and session == self.session and self.state == "active"
+        and not self.closed and not self.closing and not self.pending
 end
 
-local function fail(self, reason)
+local function remove_entity(entity)
+    if entity:IsValid() then entity:Remove() end
+end
+
+-- 先撤销令牌。即使某个引擎回调失败，也尝试完成其余清理，保留第一个错误。
+local function clean(self, reason)
+    local success, first = true, nil
+    local function attempt(fn, ...)
+        local ok, err = pcall(fn, ...)
+        if not ok and success then success, first = false, err end
+    end
+    self.ticket, self.closing = nil, true
+    if self.task then attempt(self.task.Cancel, self.task) end
+    self.task = nil
+    local room = self.config.rooms[self.index]
+    if room and room.exit then attempt(room.exit, self.inst, self, reason) end
+    for entity in pairs(self.entities) do attempt(remove_entity, entity) end
+    self.entities, self.runtime, self.closing = {}, {}, nil
+    return success, first
+end
+
+local function fail(self, reason, cleaned)
     local active = self.state == "active"
-    self.state, self.reason = "failed", reason
-    if active then clean(self, reason) end
-    if self.config.on_fail then self.config.on_fail(self.inst, self, reason) end
+    self.state, self.reason, self.session = "failed", reason, nil
+    local ok, err = true, nil
+    if active and not cleaned then ok, err = clean(self, reason) end
+    if not ok then self.reason = "error" end
+    local notify = self.config.on_fail
+    if notify then
+        local sent, message = pcall(notify, self.inst, self, self.reason)
+        if ok and not sent then error(message, 0) end
+    end
+    if not ok then error(err, 0) end
     return false, reason
 end
 
@@ -118,14 +136,15 @@ local function locked(self, fn, ...)
     self.busy = true
     local ok, result, reason = pcall(fn, self, ...)
     if not ok and self.state == "active" then
-        self.state, self.reason = "failed", "error"
-        pcall(clean, self, "error")
+        pcall(fail, self, "error")
     end
     self.busy = nil
     if self.pending then
         local pending = self.pending
         self.pending = nil
-        if pending == "remove" then self:detach() else self:fail("dead") end
+        local removed = pending == "remove"
+        if removed then self:detach() else self:fail("dead") end
+        if ok and self.state == "failed" then result, reason = false, self.reason end
     end
     if not ok then error(result, 0) end
     return result, reason
@@ -161,6 +180,7 @@ local function enter(self)
         local x, _, z = self.inst.Transform:GetWorldPosition()
         self.x, self.z, self.index, self.serial = x, z, 1, self.serial + 1
     end
+    self.session = {}
     return open(self, resume)
 end
 
@@ -176,12 +196,17 @@ local function trigger(self, event, payload, ticket)
     local room = self.config.rooms[self.index]
     if event ~= room.trigger then return false, "wrong_trigger" end
     if room.accept and not room.accept(self.inst, self, payload) then return false, "rejected" end
-    clean(self, "cleared")
+    local cleaned, err = clean(self, "cleared")
+    if not cleaned then
+        pcall(fail, self, "error", true)
+        error(err, 0)
+    end
+    if self.pending then return fail(self, self.pending == "remove" and "removed" or "dead", true) end
     if self.index < #self.config.rooms then
         self.index = self.index + 1
         return open(self, false)
     end
-    self.state, self.wins = "won", self.wins + 1
+    self.state, self.wins, self.session = "won", self.wins + 1, nil
     if self.config.reward then self.config.reward(self.inst, self) end
     return true, "won"
 end
@@ -212,7 +237,9 @@ local function integer(value, label)
     return value
 end
 
-local function restore(self, record)
+function Run:prepare_load(record)
+    if self.closed or not self.adapter.ctx:need("TheWorld").ismastersim then return false, "inactive" end
+    if self.busy then return false, "busy" end
     if self.state ~= "idle" then return false, "already_started" end
     check.type(record, "table", "dungeon")
     assert(self.config.id == record.id, "wrong dungeon id")
@@ -236,16 +263,16 @@ local function restore(self, record)
         check.number(record.z, "z")
     end
     local room = self.config.rooms[index]
-    check.number(record.left, "left", 0, state == "paused" and room.limit or 0)
+    local left = check.number(record.left, "left", 0, state == "paused" and room.limit or 0)
     local data = snapshot(check.type(record.data, "table", "data"), 0)
-    self.wins, self.serial, self.state, self.index = wins, serial, state, index
-    self.x, self.z, self.left, self.data = record.x, record.z, record.left, data
-    return true
+    return {
+        set = { wins = wins, serial = serial, state = state, index = index,
+            x = record.x, z = record.z, left = left, data = data },
+        clear = state == "idle" and { "x", "z" } or nil,
+    }
 end
 
-function Run:load(record)
-    return locked(self, restore, record)
-end
+Run.load = require("mdst.persistence_group").load
 
 function Run:detach()
     if self.closed then return end
@@ -254,10 +281,7 @@ function Run:detach()
     self.inst:RemoveEventCallback("onremove", self.remove)
     self.inst:RemoveEventCallback("death", self.death)
     self.adapter.instances[self.inst] = nil
-    if self.state == "active" then
-        self.state = "failed"
-        clean(self, "removed")
-    end
+    if self.state == "active" or self.state == "paused" then fail(self, "removed") end
 end
 
 function Dungeon:attach(inst, id)
@@ -297,6 +321,7 @@ function Dungeon.adapter()
         end
     end
     adapter.methods = methods
+    adapter.nested_fields = { rooms = "id limit trigger enter tick accept exit" }
     return adapter
 end
 

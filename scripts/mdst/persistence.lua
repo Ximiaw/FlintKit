@@ -1,5 +1,6 @@
 -- Per-entity save slots. Only plain data crosses the engine's OnSave boundary.
 local check = require("mdst.check")
+local group = require("mdst.persistence_group")
 local methods = require("mdst.methods")(
     "id version defaults migrations save load validate on_error protect_load",
     nil,
@@ -145,11 +146,26 @@ end
 
 function Persistence.adapter()
     local definitions, adapter = {}, {}
+    local context, loading = nil, {}
     -- Weak values avoid Lua 5.1's weak-key cycles. The entity hooks own the slots.
     local bindings = setmetatable({}, { __mode = "kv" })
     function adapter.prepare(ctx, c)
         local config = prepare(ctx, c)
-        return function() definitions[c.id] = { config = config, context = ctx } end
+        return function()
+            context = ctx
+            definitions[c.id] = { config = config, context = ctx }
+        end
+    end
+    function adapter.load_group(_, owner, names, data, fields)
+        assert(context and context:need("TheWorld").ismastersim, "load_group requires a registered master slot")
+        check.type(owner, "table", "owner")
+        assert(not loading[owner], "recursive load_group")
+        local saved = snapshot(data)
+        loading[owner] = true
+        local ok, warning = pcall(group.restore, owner, names, saved, fields)
+        loading[owner] = nil
+        if not ok then error(warning, 0) end
+        return true, warning
     end
     function adapter.attach(_, inst, id)
         local def = assert(definitions[id], "unknown persistence slot " .. tostring(id))

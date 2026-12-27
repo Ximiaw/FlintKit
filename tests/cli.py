@@ -2,6 +2,7 @@
 from io import BytesIO
 from pathlib import Path
 from shutil import copyfile, copytree
+from struct import unpack_from
 import xml.etree.ElementTree as ET
 import os
 import re
@@ -13,7 +14,7 @@ from zipfile import ZipFile
 LUA = os.environ.get("LUA", "lua5.1")
 SUITES = {
     "fk_beacon": ["beacon"], "fk_expedition": ["worldgen", "expedition"],
-    "fk_automation": ["automation"],
+    "fk_automation": ["automation"], "fk_vigil": ["vigil"],
     "fk_training": ["training"], "mdst_workshop": ["example"], "fk_relics": ["relics"],
     "fk_archive_trial": ["archive", "chain", "relic_boss"],
 }
@@ -71,6 +72,19 @@ def automation_art(package, slug):
             assert data.startswith(b"ANIM") and name.encode() in data and b"idle" in data and b"work" in data
 
 
+def vigil_art(package, slug):
+    atlas = ET.fromstring(package.read(f"{slug}/images/fkv.xml"))
+    tex = package.read(f"{slug}/images/" + atlas.find("Texture").attrib["filename"])
+    assert tex.startswith(b"KTEX")
+    width, height = unpack_from("<HH", tex, 8)
+    icons = atlas.find("Elements")
+    assert len({icon.get("name") for icon in icons}) == len(icons) == 14
+    for icon in icons:
+        for axis, size in (("u", width), ("v", height)):
+            lo, hi = (float(icon.get(axis + i)) for i in ("1", "2"))
+            assert 0 <= lo < hi <= 1 and (hi - lo) * size == 64, icon.attrib
+
+
 def extract(archive, work, slug):
     with ZipFile(archive) as package:
         names = package.namelist()
@@ -84,6 +98,11 @@ def extract(archive, work, slug):
                 assert not re.search(rb'require[(]"mdst[."]', package.read(path)), path
         if slug == "fk_automation":
             automation_art(package, slug)
+        elif slug == "fk_vigil":
+            # 空服自检和联机故障注入脚本只允许放在隔离副本中。
+            for helper in ("probe.lua", "duolab.lua"):
+                assert f"{slug}/scripts/fk_vigil/{helper}" not in names, helper
+            vigil_art(package, slug)
         package.extractall(work)
 
 
@@ -142,7 +161,7 @@ def release(work):
         for style in ("table", "chain"):
             env = dict(os.environ, MDST_EXAMPLE=str(work / slug), MDST_API_STYLE=style, MDST_KIT=slug + "_kit")
             subprocess.run([LUA, "tests/run.lua", *suites], env=env, check=True)
-    print("seven isolated packages x two API styles: OK")
+    print("eight isolated packages x two API styles: OK")
 
 
 if __name__ == "__main__":

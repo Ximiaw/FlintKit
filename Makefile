@@ -52,7 +52,7 @@ expedition:
 	cp -R scripts/mdst scripts/mdst.lua $(EXPEDITION)/scripts/
 	cp LICENSE $(EXPEDITION)/
 
-smoke: example relics archive training expedition beacon automation
+smoke: example relics archive training expedition beacon automation vigil
 	$(MAKE) smoke-style STYLE=table
 	$(MAKE) smoke-style STYLE=chain
 
@@ -66,6 +66,7 @@ smoke-style:
 	MDST_EXAMPLE=$(EXPEDITION) $(LUA) tests/run.lua worldgen expedition
 	MDST_EXAMPLE=$(BEACON) $(LUA) tests/run.lua beacon
 	MDST_EXAMPLE=$(AUTOMATION) $(LUA) tests/run.lua automation
+	MDST_EXAMPLE=dist/fk_vigil $(LUA) tests/run.lua vigil
 
 beacon:
 	mkdir -p $(BEACON)
@@ -92,3 +93,10 @@ automation:
 	cp -R examples/automation/. $(AUTOMATION)/
 	cp -R scripts/mdst scripts/mdst.lua $(AUTOMATION)/scripts/
 	cp LICENSE $(AUTOMATION)/
+
+.PHONY: vigil
+vigil:
+	mkdir -p dist/fk_vigil
+	cp -R examples/vigil/. dist/fk_vigil/
+	cp -R scripts/mdst scripts/mdst.lua dist/fk_vigil/scripts/
+	cp LICENSE dist/fk_vigil/

@@ -175,7 +175,7 @@ function Encounter:save()
     }
 end
 
-function Encounter:load(data)
+function Encounter:prepare_load(data)
     assert(not self.closed and self.owner.ctx:need("TheWorld").ismastersim, "inactive encounter")
     check.type(data, "table", "encounter")
     assert(data.id == self.config.id, "wrong boss id")
@@ -187,13 +187,19 @@ function Encounter:load(data)
     check.type(data.enraged, "boolean", "enraged")
     check.type(data.won, "boolean", "won")
     assert(not self.won or data.won, "cannot reopen defeated encounter")
-    stop(self)
-    self.threat, self.order = {}, 0
-    self.phase, self.cursor, self.remaining = data.phase, data.cursor, data.remaining
-    self.elapsed, self.enraged, self.won = data.elapsed, data.enraged, data.won
-    if self.config.auto_target then start(self) end
-    return true
+    return {
+        set = {
+            threat = {}, order = 0, phase = data.phase, cursor = data.cursor, remaining = data.remaining,
+            elapsed = data.elapsed, enraged = data.enraged, won = data.won,
+        },
+        notify = function()
+            stop(self)
+            if self.config.auto_target then start(self) end
+        end,
+    }
 end
+
+Encounter.load = require("mdst.persistence_group").load
 
 function Encounter:detach()
     if self.closed then return end

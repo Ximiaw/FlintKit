@@ -75,7 +75,7 @@ local function schedule(self, c, entry)
     if wake == math.huge then return end
     local task
     task = self.inst:DoTaskInTime(math.max(0, wake - self.now()), function()
-        if entry.task ~= task then return end
+        if entry.task ~= task or self.active[c.id] ~= entry then return end
         entry.task = nil
         local now = self.now()
         if entry.expires and now >= entry.expires then
@@ -163,20 +163,25 @@ function Controller:save()
     return data
 end
 
-local function restore(self, entries)
+local function restore(self, previous)
+    -- 先切换所有计时器，再通知效果。业务回调失败也不能让旧任务影响新状态。
+    for _, entry in pairs(previous) do cancel(entry) end
+    for _, c in ipairs(self.adapter.order) do
+        local entry = self.active[c.id]
+        if entry then schedule(self, c, entry) end
+    end
     for _, c in ipairs(self.adapter.order) do
         if self.detached then return end
-        remove(self, c, "clear")
-        local entry = entries[c.id]
-        if entry and not self.detached then
-            self.active[c.id] = entry
-            schedule(self, c, entry)
-            notify(self, c, entry, 0, "load")
+        local old = previous[c.id]
+        if old then
+            notify(self, c, { stacks = 0, source = old.source }, old.stacks, "clear")
         end
+        local entry = self.active[c.id]
+        if entry and not self.detached then notify(self, c, entry, 0, "load") end
     end
 end
 
-function Controller:load(data)
+function Controller:prepare_load(data)
     if not writable(self) or self.loading then return false end
     check.type(data, "table", "buff save")
     local now, entries = self.now(), {}
@@ -198,12 +203,18 @@ function Controller:load(data)
             if not entry.expires or entry.expires > now then entries[id] = entry end
         end
     end
-    self.loading = true
-    local ok, message = pcall(restore, self, entries)
-    self.loading = nil
-    if not ok then error(message, 0) end
-    return true
+    local previous = self.active
+    return {
+        set = { active = entries, loading = true },
+        notify = function()
+            local ok, message = pcall(restore, self, previous)
+            self.loading = nil
+            if not ok then error(message, 0) end
+        end,
+    }
 end
+
+Controller.load = require("mdst.persistence_group").load
 
 function Controller:detach()
     if self.detached then return end

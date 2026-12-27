@@ -73,9 +73,5 @@ return function(app, kit, G, chain)
         return { shop = player.fk_shop:save(), quest = player.fk_quest:save() }
     end
 
-    function town.load(player, data)
-        player.fk_shop:load(data.shop)
-        player.fk_quest:load(data.quest)
-    end
     return town
 end

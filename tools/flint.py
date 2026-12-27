@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DEMOS = {
     "workshop": "mdst_workshop", "training": "fk_training", "expedition": "fk_expedition",
     "relics": "fk_relics", "archive": "fk_archive_trial", "beacon": "fk_beacon",
-    "automation": "fk_automation",
+    "automation": "fk_automation", "vigil": "fk_vigil",
 }
 ROOT_FILES = ("modmain.lua", "modinfo.lua", "modworldgenmain.lua", "modicon.tex", "modicon.xml",
               "mod.manifest", "README.md", "LICENSE")
@@ -175,7 +175,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     for cmd, desc in (("new", "新建双 API 项目"), ("check", "检查语法、资源与文件结构"),
-                      ("pack", "生成独立 ZIP"), ("release", "生成七个隔离命名的示例 ZIP")):
+                      ("pack", "生成独立 ZIP"), ("release", "生成隔离命名的示例 ZIP")):
         sub = commands.add_parser(cmd, help=desc)
         if cmd != "release":
             sub.add_argument("project", type=Path, help="模组目录")
@@ -186,11 +186,17 @@ def main():
     logs = commands.add_parser("logs", help="对照 DST 构建、模组加载和联机日志")
     logs.add_argument("paths", type=Path, nargs="+", help="依次指定一个或多个客户端和专服日志文件")
     logs.add_argument("--mod", help="要求每份日志均包含指定模组目录名的加载记录")
+    logs.add_argument("--project", type=Path, help="用项目根目录的 flint.assets.json 对照资源名称")
     logs.add_argument("--json", action="store_true", help="输出不含原始日志的 JSON 摘要")
     args = parser.parse_args()
     try:
         if args.command == "logs":
-            return flint_logs.report(args.paths, args.mod, args.json)
+            rules = None
+            if args.project:
+                if not (args.project / flint_assets.MANIFEST).is_file():
+                    raise ValueError(f"项目缺少 {flint_assets.MANIFEST}")
+                rules = flint_assets.manifest(args.project)
+            return flint_logs.report(args.paths, args.mod, args.json, rules)
         if args.command == "new":
             new(args.project)
             return

@@ -31,6 +31,7 @@ return function(app, kit, G, chain)
     }
 
     local function on_change(inst, stacks, _, reason)
+        if reason == "clear" and inst.fk_buffs:stacks("charge") > 0 then return end
         if reason ~= "detach" and inst:IsValid() then inst.fk_readout:set("charge", stacks) end
     end
 
@@ -71,6 +72,7 @@ return function(app, kit, G, chain)
     local resonate_cost = { hunger = 1 }
     local function resonate_can_cast(inst, target)
         return target and target:IsValid() and target.prefab == "fk_training_prism"
+            and target.fk_slot and not target.fk_slot.blocked
             and inst:GetDistanceSqToInst(target) <= 196 and not target.components.health:IsDead()
     end
     local function resonate_cast(inst, target)
@@ -102,14 +104,20 @@ return function(app, kit, G, chain)
         })
     end
 
-    local player_migrations = { [1] = function(data) data.wins = data.wins or 0 return data end }
+    local player_migrations = { [1] = function(data)
+        if data.wins == nil then data.wins = 0 end
+        return data
+    end }
     local function player_save(inst)
         return { wins = inst.fk_readout:get("wins"), buffs = inst.fk_buffs:save(), skills = inst.fk_skills:save() }
     end
     local function player_load(inst, data)
-        inst.fk_readout:set("wins", data.wins)
-        inst.fk_buffs:load(data.buffs)
-        inst.fk_skills:load(data.skills)
+        local wins = data.wins
+        assert(type(wins) == "number" and wins >= 0 and wins <= 65535 and wins % 1 == 0, "invalid wins")
+        kit.persistence:load_group(inst, { "fk_buffs", "fk_skills" }, {
+            fk_buffs = data.buffs, fk_skills = data.skills,
+        })
+        inst.fk_readout:set("wins", wins)
     end
 
     local function player_callback(inst)
@@ -121,7 +129,8 @@ return function(app, kit, G, chain)
     end
 
     local function rpc_guard(p, ...)
-        return select("#", ...) == 0 and alive(p) and p.fk_skills and G.GetTime() >= (p.fk_next or 0)
+        return select("#", ...) == 0 and alive(p) and p.fk_skills and p.fk_slot and not p.fk_slot.blocked
+            and G.GetTime() >= (p.fk_next or 0)
     end
     local function rpc_callback(player)
         player.fk_next = G.GetTime() + .25
@@ -131,12 +140,13 @@ return function(app, kit, G, chain)
     if chain then
         app:persistence():new()
             :set_id("fk_trainee"):set_version(2):set_migrations(player_migrations)
-            :set_save(player_save):set_load(player_load):finish()
+            :set_protect_load(true):set_save(player_save):set_load(player_load):finish()
         app:hooks():new():set_kind("player"):set_fn(player_callback):finish()
         app:rpc():new():set_to("server"):set_name("train"):set_guard(rpc_guard):set_fn(rpc_callback):finish()
     else
         app:add("persistence", {
-            id = "fk_trainee", version = 2, migrations = player_migrations, save = player_save, load = player_load,
+            id = "fk_trainee", version = 2, migrations = player_migrations, protect_load = true,
+            save = player_save, load = player_load,
         })
         app:add("hooks", { kind = "player", fn = player_callback })
         app:add("rpc", { to = "server", name = "train", guard = rpc_guard, fn = rpc_callback })

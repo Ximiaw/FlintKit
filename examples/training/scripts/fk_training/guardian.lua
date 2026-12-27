@@ -37,8 +37,11 @@ return function(app, kit, G, chain)
         return { defense = inst.fk_defense:save(), boss = inst.fk_boss:save() }
     end
     local function prism_load(inst, data)
-        inst.fk_defense:load(data.defense)
-        inst.fk_boss:load(data.boss)
+        local shield = data.defense.shield
+        assert(type(shield) == "number" and shield <= 255, "shield exceeds network field")
+        kit.persistence:load_group(inst, { "fk_defense", "fk_boss" }, {
+            fk_defense = data.defense, fk_boss = data.boss,
+        })
         display(inst)
     end
 
@@ -68,7 +71,8 @@ return function(app, kit, G, chain)
             :set_id("prism"):set_range(14):set_enrage_after(24)
             :add_phase(opening):add_phase(wounded):add_skill("pulse", pulse)
             :set_on_phase(display):set_on_enrage(display):set_on_victory(victory):finish()
-        app:persistence():new():set_id("fk_prism"):set_save(prism_save):set_load(prism_load):finish()
+        app:persistence():new()
+            :set_id("fk_prism"):set_protect_load(true):set_save(prism_save):set_load(prism_load):finish()
         app:prefabs():new()
             :set_prefab_name("fk_training_prism"):set_name("共鸣晶柱")
             :set_describe("共鸣能击碎它的护盾。"):set_bank("moonglass_rock"):set_build("moonglass_rock")
@@ -80,7 +84,7 @@ return function(app, kit, G, chain)
             id = "prism", range = 14, enrage_after = 24, phases = { opening, wounded },
             skills = { pulse = pulse }, on_phase = display, on_enrage = display, on_victory = victory,
         })
-        app:add("persistence", { id = "fk_prism", save = prism_save, load = prism_load })
+        app:add("persistence", { id = "fk_prism", protect_load = true, save = prism_save, load = prism_load })
         app:add("prefabs", {
             prefab_name = "fk_training_prism", name = "共鸣晶柱", describe = "共鸣能击碎它的护盾。",
             bank = "moonglass_rock", build = "moonglass_rock", animation = "full", prefabs = prefabs, tags = tags,

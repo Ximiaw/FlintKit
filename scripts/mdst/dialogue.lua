@@ -150,6 +150,9 @@ end
 
 local function adapter()
     local a = setmetatable({ methods = methods, configs = {}, sessions = {}, serial = 0 }, Adapter)
+    a.nested_fields = {
+        nodes = { config_fields = "text options", nested_fields = { options = "label next when run" } },
+    }
     function a.prepare(ctx, c)
         validate(ctx, c)
         return function() a.ctx, a.configs[c.id] = ctx, c end

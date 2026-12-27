@@ -1,5 +1,6 @@
 -- 来源按固定顺序求和、相乘，再做一次截断。每次都从基础值计算，避免卸下时反算。
 local check = require("mdst.check")
+local group = require("mdst.persistence_group")
 local methods = require("mdst.methods")("id base min max on_change")
 local Attribute, Value = {}, {}
 Value.__index = Value
@@ -17,20 +18,27 @@ local function calculate(c, base, mods)
     return result
 end
 
-local function update(self, data)
+local function candidate(self, data)
     if self.closed or not self.inst:IsValid() then return false, "inactive" end
     if not self.adapter.ctx:need("TheWorld").ismastersim then return false, "client" end
     if self.busy then return false, "busy" end
     local old, c = self.value, self.config
     local value = calculate(c, data.base, data.mods)
-    self.value, self.data = value, data
+    local plan = { set = { value = value, data = data } }
     if c.on_change and value ~= old then
-        self.busy = true
-        local ok, err = pcall(c.on_change, self.inst, value, old, self)
-        self.busy = nil
-        if not ok then error(err, 0) end
+        plan.notify = function()
+            if self.closed or self.data ~= data then return end
+            self.busy = true
+            local ok, err = pcall(c.on_change, self.inst, value, old, self)
+            self.busy = nil
+            if not ok then error(err, 0) end
+        end
     end
-    return true, value
+    return plan, value
+end
+
+local function update(self, data)
+    return group.commit(self, candidate(self, data))
 end
 
 local function modifier(spec)
@@ -54,14 +62,16 @@ function Value:save()
     return { base = self.data.base, mods = mods }
 end
 
-function Value:load(data)
+function Value:prepare_load(data)
     check.type(data, "table", "attribute data")
     local mods = {}
     for key, spec in pairs(check.type(data.mods, "table", "mods")) do
         mods[check.string(key, "source")] = modifier(spec)
     end
-    return update(self, { base = check.number(data.base, "base"), mods = mods })
+    return candidate(self, { base = check.number(data.base, "base"), mods = mods })
 end
+
+Value.load = group.load
 
 function Value:set_base(base)
     return update(self, { base = check.number(base, "base"), mods = self.data.mods })

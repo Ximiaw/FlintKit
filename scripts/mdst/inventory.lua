@@ -156,6 +156,12 @@ function Inventory:give(inst, name, n)
     return transact(self, inst, { costs = {}, rewards = rewards })
 end
 
+function Inventory:ledger(inst, allowed)
+    local inv, reason = inventory(self, inst)
+    if not inv then return nil, reason end
+    return require("mdst.rewards")(self, inst, allowed)
+end
+
 function Inventory:consume(inst, name, n)
     local costs = entries({ [check.id(name, "item")] = n == nil and 1 or n }, "costs")
     return transact(self, inst, { costs = costs, rewards = {} })

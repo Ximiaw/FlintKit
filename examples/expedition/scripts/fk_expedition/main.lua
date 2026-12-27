@@ -64,9 +64,11 @@ return function(app, G, chain)
         return { town = town.save(p), growth = growth.save(p), ruins = ruins.save(p), origin = p.fk_origin }
     end
     local function explorer_load(p, data)
-        town.load(p, data.town)
-        growth.load(p, data.growth)
-        assert(ruins.load(p, data.ruins))
+        -- 存档继续按场景分组，读档时用同一批次提交，避免遗迹损坏时提前恢复商店和装备。
+        base.persistence:load_group(p, { "fk_shop", "fk_quest", "fk_gear", "fk_career", "fk_ruins" }, {
+            fk_shop = data.town.shop, fk_quest = data.town.quest,
+            fk_gear = data.growth.gear, fk_career = data.growth.career, fk_ruins = data.ruins,
+        })
         p.fk_origin = data.origin
         refresh(p, p.fk_origin and "星林往返可回到出发地" or "进度已恢复")
     end

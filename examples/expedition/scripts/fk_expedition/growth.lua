@@ -116,10 +116,5 @@ return function(app, kit, G, chain)
         return { gear = player.fk_gear:save(), career = player.fk_career:save() }
     end
 
-    function api.load(player, data)
-        player.fk_gear:load(data.gear)
-        player.fk_career:load(data.career)
-        power(player)
-    end
     return api
 end

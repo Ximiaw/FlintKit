@@ -1,0 +1,155 @@
+{
+  "atlases": {
+    "images/fkv.xml": {
+      "icons": [
+        "fkv_tower.tex",
+        "fkv_flower.tex",
+        "fkv_pollen.tex",
+        "fkv_staff.tex",
+        "fkv_queen.tex",
+        "fkv_grub.tex",
+        "fkv_wick.tex",
+        "fkv_silk.tex",
+        "fkv_heart.tex",
+        "fkv_pie.tex",
+        "fkv_soup.tex",
+        "fkv_seal.tex",
+        "fkv_cocoon.tex",
+        "fkv_wrap.tex"
+      ],
+      "size": [
+        64,
+        64
+      ]
+    },
+    "modicon.xml": {
+      "icons": [
+        "modicon.tex"
+      ],
+      "size": [
+        128,
+        128
+      ]
+    }
+  },
+  "animations": {
+    "anim/fkv_tower.zip": {
+      "build": "fkv_tower",
+      "bank": "fkv_tower",
+      "clips": [
+        "idle",
+        "lit"
+      ]
+    },
+    "anim/fkv_flower.zip": {
+      "build": "fkv_flower",
+      "bank": "fkv_flower",
+      "clips": [
+        "idle",
+        "picked"
+      ]
+    },
+    "anim/fkv_pollen.zip": {
+      "build": "fkv_pollen",
+      "bank": "fkv_pollen",
+      "clips": [
+        "idle"
+      ]
+    },
+    "anim/fkv_staff.zip": {
+      "build": "fkv_staff",
+      "bank": "fkv_staff",
+      "clips": [
+        "idle"
+      ],
+      "symbols": {
+        "swap_object": [
+          0,
+          32
+        ]
+      }
+    },
+    "anim/fkv_queen.zip": {
+      "build": "fkv_queen",
+      "bank": "fkv_queen",
+      "clips": [
+        "idle"
+      ]
+    },
+    "anim/fkv_grub.zip": {
+      "build": "fkv_grub",
+      "bank": "fkv_grub",
+      "clips": [
+        "idle"
+      ]
+    },
+    "anim/fkv_wick.zip": {
+      "build": "fkv_wick",
+      "bank": "fkv_wick",
+      "clips": [
+        "idle"
+      ]
+    },
+    "anim/fkv_silk.zip": {
+      "build": "fkv_silk",
+      "bank": "fkv_silk",
+      "clips": [
+        "idle"
+      ]
+    },
+    "anim/fkv_heart.zip": {
+      "build": "fkv_heart",
+      "bank": "fkv_heart",
+      "clips": [
+        "idle"
+      ]
+    },
+    "anim/fkv_pie.zip": {
+      "build": "fkv_pie",
+      "bank": "fkv_pie",
+      "clips": [
+        "idle"
+      ],
+      "symbols": {
+        "fkv_pie": [
+          0,
+          1
+        ]
+      }
+    },
+    "anim/fkv_soup.zip": {
+      "build": "fkv_soup",
+      "bank": "fkv_soup",
+      "clips": [
+        "idle"
+      ],
+      "symbols": {
+        "fkv_soup": [
+          0,
+          1
+        ]
+      }
+    },
+    "anim/fkv_seal.zip": {
+      "build": "fkv_seal",
+      "bank": "fkv_seal",
+      "clips": [
+        "idle"
+      ]
+    },
+    "anim/fkv_cocoon.zip": {
+      "build": "fkv_cocoon",
+      "bank": "fkv_cocoon",
+      "clips": [
+        "idle"
+      ]
+    },
+    "anim/fkv_wrap.zip": {
+      "build": "fkv_wrap",
+      "bank": "fkv_wrap",
+      "clips": [
+        "idle"
+      ]
+    }
+  }
+}

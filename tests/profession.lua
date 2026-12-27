@@ -158,6 +158,8 @@ test("expedition charges only for successful upgrades and restores earned power"
     local app = mdst.new(world)
     local kit = { equipment = require("mdst.equipment").adapter(), profession = Profession.adapter() }
     for name, mod in pairs(kit) do app:use(name, mod, 27) end
+    local store = require("mdst.foundations")(app, { "persistence" }).persistence
+    app:add("persistence", { id = "growth" })
     local file = "examples/expedition/scripts/fk_expedition/growth.lua"
     local growth = assert(loadfile(file))()(app, kit, world)
     app:finish()
@@ -179,6 +181,6 @@ test("expedition charges only for successful upgrades and restores earned power"
     assert(p.fk_power == 30 and not growth.train(p))
     local data = growth.save(p)
     assert(growth.equip(p) and p.fk_power == 14)
-    growth.load(p, data)
+    store:load_group({ gear = p.fk_gear, career = p.fk_career }, { "gear", "career" }, data)
     assert(p.fk_power == 30 and growth.status(p):find("满级") and coins == 5)
 end)

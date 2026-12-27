@@ -34,3 +34,6 @@ files["examples/automation/modinfo.lua"] = {
         "all_clients_require_mod", "client_only_mod", "configuration_options",
     },
 }
+files["examples/vigil/modinfo.lua"] = files["examples/automation/modinfo.lua"]
+files["examples/vigil/modmain.lua"] = files["examples/training/modmain.lua"]
+files["examples/vigil/modworldgenmain.lua"] = files["examples/training/modmain.lua"]

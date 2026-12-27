@@ -99,8 +99,19 @@ end)
 test("custom adapter example installs a replicable component", function()
     local blocks = snippets("docs/architecture.md")
     local name
-    blocks[#blocks]({ AddReplicableComponent = function(id) name = id end })
+    blocks[3]({ AddReplicableComponent = function(id) name = id end })
     assert(name == "garden_meter")
+end)
+
+test("custom adapter field rules allow metadata and flag a misspelled dialogue option", function()
+    local rules = snippets("docs/architecture.md")[4]()
+    rules.prepare = error
+    local app = require("mdst").new({}):use("story", rules)
+    app:add("story", { id = "intro", metadata = { draft = true }, nodes = {
+        ask = { text = "Go?", options = { { labal = "Yes" } } },
+    } })
+    local issues = require("mdst.audit").scan(app)
+    assert(#issues == 1 and issues[1] == "story[1].nodes.ask.options[1].labal: unknown field (did you mean label?)")
 end)
 
 test("all reference Lua snippets compile", function()

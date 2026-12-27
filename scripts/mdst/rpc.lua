@@ -29,4 +29,4 @@ local function send(ctx, to, name, namespace, ...)
     return dispatch(id, ...)
 end
 
-return { methods = methods, prepare = prepare, send = send }
+return { methods = methods, prepare = prepare, send = send, nested_fields = { params = "type min max" } }

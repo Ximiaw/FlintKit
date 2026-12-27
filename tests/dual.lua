@@ -65,7 +65,7 @@ local function same(a, b, path)
     end
 end
 
-for _, name in ipairs({ "workshop", "training", "expedition", "archive", "relics", "beacon", "automation" }) do
+for _, name in ipairs({ "workshop", "training", "expedition", "archive", "relics", "beacon", "automation", "vigil" }) do
     test("dual declaration parity: " .. name, function()
         local root, info = "examples/" .. name .. "/", {}
         run(root .. "modinfo.lua", info)
@@ -76,6 +76,6 @@ for _, name in ipairs({ "workshop", "training", "expedition", "archive", "relics
             same(capture(root, file, "table"), capture(root, file, "chain"), name .. "." .. file)
         end
         compare("modmain")
-        if name == "expedition" then compare("modworldgenmain") end
+        if name == "expedition" or name == "vigil" then compare("modworldgenmain") end
     end)
 end

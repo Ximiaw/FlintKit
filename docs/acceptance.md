@@ -6,6 +6,10 @@
 
 后续的[咔哒蒸汽社专项记录](automation-acceptance.md)单独覆盖第七个成品包和真实跨分片往返。
 
+[蛾灯守夜人验收记录](vigil-acceptance.md)覆盖第八个成品包的专服自检、Win10 与 Linux 双人协作、地表与洞穴往返及模拟延迟下的重连。
+
+[框架不足与回归验收](framework-gaps.md)对照六项原始反馈、自动化回归与[双人故障注入](vigil-acceptance.md#异常恢复专项验收)。
+
 ## 如何复测
 
 1. 分别执行 `make check` 和 `make check LUA=lua5.4 LUAC=luac5.4`。本轮每个版本 228 项测试，148 个文件静态检查零警告。两个版本都运行了六个独立 ZIP 的两种 API 检查和脚手架测试。
