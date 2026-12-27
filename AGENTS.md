@@ -26,8 +26,8 @@
 
 ## 两种声明写法
 
-- 七个示例都用 `api_style` 切换链式与配置表，只注册一次。业务回调和复杂配置在两条路径之间共享。`examples/archive/` 使用 `examples/relics/` 的长蜈代码。
-- 模块新增字段时同步检查 `adapter.methods`、[API 对照](docs/api.md)和对应示例。运行 `lua5.1 tests/run.lua builders dual` 比对两种入口，`make check` 会在两种模式下分别加载七个成品包。
+- 八个示例都用 `api_style` 切换链式与配置表，只注册一次。业务回调和复杂配置在两条路径之间共享。`examples/archive/` 使用 `examples/relics/` 的长蜈代码。
+- 模块新增字段时同步检查 `adapter.methods`、[API 对照](docs/api.md)和对应示例。运行 `lua5.1 tests/run.lua builders dual` 比对两种入口，`make check` 会在两种模式下分别加载八个成品包。
 
 ## 冒险示例
 
@@ -39,8 +39,14 @@
 - `scripts/mdst/gameplay.lua` 安装九个交互与运行时模块。`examples/beacon/` 同时使用三个安装器。运行 `make beacon` 和 `lua5.1 tests/run.lua interaction runtime social beacon ui dual` 检查。实际玩家路径见[烽火驿站](docs/beacon.md)。
 - 远征、训练场和驿站共用 HUD 的 `flintkit` 组。列表提交需验证所属玩家和版本，服务端根据会话重验目标。改动界面时检查所有同组入口的间距、收起、重连和卸载。
 
+## 多人副本与存档
+
+- 副本以 `run.session` 标识整局，以 `run.ticket` 标识房间。多人奖励要先解除占用，再由每名角色的奖励账本发放。不要重放整队通关回调。
+- 多控制器使用 `load_group`，把可能拒绝的检查放进无副作用的 `prepare_load`。改动后执行 `lua5.1 tests/run.lua dungeon runtime persistence vigil training expedition`。故障注入使用独立测试服和测试存档，`tests/dst/vigil.lua` 仅在空服执行，见[验收记录](docs/vigil-acceptance.md)。
+- 新增封闭的嵌套声明字段时同步适配器的 `nested_fields` 和 `tests/catalog.lua`。勿把作者的自由数据表列为封闭结构。
+
 ## 命令行工具
 
-- `tools/flint.py` 只依赖 Python 标准库。`make test-tools` 从源码生成命名隔离的七个 ZIP，解压后双模式验收，同时测试脚手架。使用 `python3 -B` 可避免生成字节码缓存。
+- `tools/flint.py` 只依赖 Python 标准库。`make test-tools` 从源码生成命名隔离的八个 ZIP，解压后双模式验收，同时测试脚手架。使用 `python3 -B` 可避免生成字节码缓存。
 - 为保证框架内和仓库示例的模块路径可以在发布包中被隔离，引用框架时使用 `require("mdst")` 或 `require("mdst.xxx")` 格式。脚手架生成的作者项目已使用独有前缀，工具不会改写作者代码。
 - 用 `lua5.1 tools/api.lua 模块名` 核对当前字段和安装方式。新增模块时同步更新 `tools/catalog.lua` 的覆盖检查和文档映射，运行 `lua5.1 tests/run.lua catalog`。配置表顶层字段和 `set_` 后缀不一致时在适配器提供 `config_fields`。所有示例的两种入口都经过 `mdst.audit`，编辑器元数据与字段检查共用相同的配置字段来源。

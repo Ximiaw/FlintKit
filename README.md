@@ -79,11 +79,12 @@ app:finish()
 
 1. 从 [GitHub Actions](https://github.com/Ximiaw/FlintKit/actions/workflows/ci.yml) 选择目标分支的成功构建，下载并解开 `FlintKit-Demos` 附件。也可以在仓库根目录执行 `make release`，从 `dist/release/` 取包。
 2. 将选中的模组 ZIP 解压到 `mods/`。例如彩石工坊应有 `mods/mdst_workshop/modinfo.lua`。联机时服务器和客户端安装同一版本。
-3. 在独立测试存档中启用模组。七个示例默认使用配置表，可在模组配置中切换为链式写法，重载世界后生效。[对照两种写法的源码](docs/api.md#在七个示例中切换)
+3. 在独立测试存档中启用模组。八个示例默认使用配置表，可在模组配置中切换为链式写法，重载世界后生效。[对照两种写法的源码](docs/api.md#在八个示例中切换)
 
 | 示例与指南 | 进游戏后先试什么 | 独立安装包 | 源码 |
 | --- | --- | --- | --- |
 | 彩石工坊 | 用两块燧石制作路标石，观察地面外观和背包堆叠 | `mdst_workshop.zip` | [配方与物品](examples/workshop/modmain.lua) |
+| [蛾灯守夜人](examples/vigil/README.md) | 种夜灯花、建塔添粉，独自或组队挑战吞昼蛾后 | `fk_vigil.zip` | [守夜战斗](examples/vigil/scripts/fk_vigil/battle.lua) |
 | [共鸣训练场](docs/training.md) | 点左上角双剑，召唤晶柱，再次共鸣破盾、蓄力 | `fk_training.zip` | [玩家技能](examples/training/scripts/fk_training/player.lua) |
 | [咔哒蒸汽社](examples/automation/README.md) | 建锅炉仓、收割机和压料机，把草自动做成绳 | `fk_automation.zip` | [工序与调度](examples/automation/scripts/fk_automation/production.lua) |
 | [烽火驿站](docs/beacon.md) | 用两根树枝建驿站，右键「问询」换燧石或组队 | `fk_beacon.zip` | [对话与组队](examples/beacon/scripts/fk_beacon/social.lua) |
@@ -109,6 +110,16 @@ app:finish()
 
 世界生成使用独立的 `modworldgenmain.lua`。需要扩展框架时，参照 [`app:use` 示例](docs/architecture.md#实现自定义模块)。遇到注册错误时，可用 [`mdst.inspect`](docs/architecture.md#定位声明问题) 查看声明顺序和失败位置。
 
+### 多人玩法的异常恢复
+
+[蛾灯守夜人](examples/vigil/README.md)演示了如何把副本、交易和玩家进度接到一起。
+
+- 在[副本回调](docs/dungeon.md#场次失败通知和清场错误)中用场次标识核对参战资格，异常结束时解除队伍和建筑占用。
+- 用[奖励账本](docs/runtime.md#分批发奖与补领)按玩家记录发放进度，让玩家在背包腾出空间或重连后补领剩余物品。
+- 多个控制器共用存档时，用[组合读档](docs/persistence.md#组合读档)先验证全部记录，再更新运行状态和通知界面。
+
+[异常复现与验收](docs/framework-gaps.md) · [升级注意事项](docs/migration.md#异常恢复和检查工具)
+
 ## AI 辅助开发
 
 在 Codex 中打开完整的 FlintKit 仓库，可使用两项项目级 Skill。它们只针对 FlintKit，开发和排错都可以在本地完成，无需额外的 MCP 服务。
@@ -133,7 +144,7 @@ app:finish()
 ```sh
 lua5.1 tests/run.lua                 # 全部离线测试
 lua5.1 tests/run.lua docs dual       # 文档示例与两种 API 的一致性
-make check                           # 静态分析、测试、脚手架与七个示例的双写法验收
+make check                           # 静态分析、测试、脚手架与八个示例的双写法验收
 make check LUA=lua5.4 LUAC=luac5.4    # Lua 5.4 兼容性
 ```
 
