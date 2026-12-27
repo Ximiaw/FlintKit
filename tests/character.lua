@@ -12,7 +12,6 @@ local function fixture()
         AddModCharacter = function(name, gender, modes)
             records.character = { name = name, gender = gender, modes = modes }
         end,
-        RegisterPrefabs = function(prefab) records[prefab.name] = prefab end,
         AddMinimapAtlas = function(path) records.atlas = path end,
         require = function(module)
             assert(module == "prefabs/player_common")
@@ -22,6 +21,10 @@ local function fixture()
         end,
     }
     return env, records
+end
+
+local function collect(records)
+    for _, prefab in ipairs({ mdst.export("test_people") }) do records[prefab.name] = prefab end
 end
 
 local function player()
@@ -42,9 +45,18 @@ local function player()
     return inst
 end
 
+test("character: missing prefab file prevents character and skin registration", function()
+    local env, records = fixture()
+    local app = mdst.new(env):add("character", { name = "ember", start_items = { "twigs" } })
+    test.raises("prefab_file", function() app:finish() end)
+    assert(not next(records) and not next(env.GLOBAL.STRINGS) and not env.GLOBAL.TUNING.GAMEMODE_STARTING_ITEMS)
+end)
+
 test("character: baseline behavior works without optional setters", function()
     local env, records = fixture()
-    mdst.new(env):character():new({ name = "ember", status = { health = 180 } }):finish():finish()
+    mdst.new(env):prefab_file("test_people"):character()
+        :new({ name = "ember", status = { health = 180 } }):finish():finish()
+    collect(records)
     assert(records.character.gender == "NEUTRAL" and records.character.name == "ember")
     assert(records.ember_none.info.skins.normal_skin == "ember")
     assert(records.ember_none.info.skins.ghost_skin == "ghost_ember_build")
@@ -59,11 +71,11 @@ test("character: baseline behavior works without optional setters", function()
     assert(next(inst.events) == nil and next(components.combat) == nil)
 end)
 
-test("character: legacy chain, skin settings and callback arguments", function()
+test("character: builder chain, skin settings and callback arguments", function()
     local env, records = fixture()
     local tags, skins, modes = { "EMBER", "EXTRA" }, { normal_skin = "initial" }, { "survival" }
     local args, portrait, asset, animation = {}, {}, {}, {}
-    mdst.new(env, args):character():new({ skin = { skins = skins } })
+    mdst.new(env, args):prefab_file("test_people"):character():new({ skin = { skins = skins } })
         :set_skin_tags(tags):set_info("ember", "FEMALE", modes):set_monicker("余烬")
         :set_profile({ title = "巡夜人", description = "夜间巡逻", quote = "快亮了。" })
         :set_mini_map_icon("images/ember.xml", "spark.png")
@@ -81,6 +93,7 @@ test("character: legacy chain, skin settings and callback arguments", function()
             inst.master = true
         end)
         :finish():finish()
+    collect(records)
     local info = records.ember_none.info
     assert(info.skins.normal_skin == "ember_a" and info.skins.ghost_skin == "spirit")
     assert(info.skins.custom_skin == "ember_alt" and skins.normal_skin == "initial")
@@ -101,11 +114,12 @@ end)
 
 test("character: use starting_inventory with mode overrides, repeats, dependencies and separate spawns", function()
     local env, records = fixture()
-    mdst.new(env):character():new({ name = "ember", skin = false })
+    mdst.new(env):prefab_file("test_people"):character():new({ name = "ember", skin = false })
         :set_player_prefabs({ "spark", "twigs" })
         :set_start_items({ "twigs", "flint", "twigs" })
         :set_start_items_by_mode({ endless = { "axe" } })
         :finish():finish()
+    collect(records)
     assert(records.ember_none == nil)
     assert(table.concat(records.ember.prefabs, ",") == "spark,twigs,flint,axe")
     local modes = env.GLOBAL.TUNING.GAMEMODE_STARTING_ITEMS
@@ -120,15 +134,12 @@ test("character: use starting_inventory with mode overrides, repeats, dependenci
     end
 end)
 
-test("character: legacy start item image overrides are deterministic", function()
+test("character: reject unordered start items before publishing the character", function()
     local env, records = fixture()
-    local icon = { atlas = "images/foo.xml", image = "foo.tex" }
-    mdst.new(env):character():new({ name = "ember" })
-        :set_start_items({ foo = icon, bar = icon }):finish():finish()
-    local inst = player()
-    records.ember.master(inst)
-    assert(table.concat(inst.starting_inventory, ",") == "bar,foo")
-    assert(env.GLOBAL.TUNING.STARTING_ITEM_IMAGE_OVERRIDE.foo.image == "foo.tex")
+    local app = mdst.new(env):prefab_file("test_people")
+    app:character():new({ name = "ember" }):set_start_items({ foo = { atlas = "a", image = "b" } }):finish()
+    test.raises("start_items", function() app:finish() end)
+    assert(not env.PrefabFiles and not next(records) and not env.GLOBAL.TUNING.GAMEMODE_STARTING_ITEMS)
 end)
 
 test("character: combat zeroes, area predicate and ghost events preserve load hooks", function()
@@ -150,7 +161,7 @@ test("character: combat zeroes, area predicate and ghost events preserve load ho
         assert(owner == inst and key == self.key)
         self.mul = nil
     end
-    mdst.new(env, args):character():new({ name = "ember" })
+    mdst.new(env, args):prefab_file("test_people"):character():new({ name = "ember" })
         :set_combat_bonus(8):set_combat_mul(0):set_combat_hand(4):set_combat_frequency(0.6)
         :set_combat_range(3):set_aoe_enable(false)
         :set_combat_aoe(4, 0, function(candidate, attacker, c, a)
@@ -158,6 +169,7 @@ test("character: combat zeroes, area predicate and ghost events preserve load ho
             return candidate == target
         end)
         :set_ghost_speed_mul(1.4):finish():finish()
+    collect(records)
     records.ember.master(inst)
     assert(combat.damagemultiplier == 0 and combat.damagebonus == 8 and combat.damage == 4)
     assert(combat.period == 0.6 and combat.attack == 3 and combat.hit == 3)
@@ -179,13 +191,13 @@ test("character: validate nested options and reserve the skin id before registra
         ["start_items"] = { start_items = { 123 } },
     }) do
         local env, records = fixture()
-        local app = mdst.new(env)
+        local app = mdst.new(env):prefab_file("test_people")
         app:character():new(config):set_info("ember"):finish()
         test.raises(field, function() app:finish() end)
         assert(next(records) == nil and next(env.GLOBAL.STRINGS) == nil)
     end
     local env, records = fixture()
-    local app = mdst.new(env)
+    local app = mdst.new(env):prefab_file("test_people")
     app:character():new({ name = "ember" }):finish()
     app:character():new({ name = "ember_none" }):finish()
     test.raises("ember_none", function() app:finish() end)
@@ -194,7 +206,6 @@ end)
 
 test("character: export both prefabs through a single deferred prefab file", function()
     local env, records = fixture()
-    env.RegisterPrefabs = nil
     local app = mdst.new(env):prefab_file("ember_characters")
     app:add("character", { name = "ember" }):prepare()
     assert(not env.PrefabFiles and not records.character)

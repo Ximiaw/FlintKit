@@ -60,16 +60,15 @@ return require("mdst").export("garden_items")
 | `set_tags(list)` | `tags` | 在两端添加的字符串标签数组 |
 | `set_transform(on)`、`set_anim_state(on)`、`set_network(on)` | `transform`、`anim_state`、`network` | 布尔开关，默认均开 |
 | `set_sound_emitter(on)` | `sound_emitter` | 创建 SoundEmitter，默认关 |
-| `set_bank(name)`、`set_banks(name)` | `banks` | 同一方法的两种拼写，调用 `AnimState:SetBank` |
+| `set_bank(name)` | `bank` | 调用 `AnimState:SetBank` |
 | `set_build(name)` | `build` | 调用 `AnimState:SetBuild` |
 | `set_animation(name, loop)` | `animation`、`loop` | 播放动画，默认不循环。动画相关配置都要求启用 AnimState |
-| `set_inventory_item(atlas, image)` | `inventory_item = true`、`inventory_item_atlas_name`、`inventory_item_image` | 启用物品物理，自动添加 inspectable 和 inventoryitem。atlas 和 image 都可省略。image 不带 .tex |
-| `set_inventory_item_atlas_name(atlas)` | `inventory_item_atlas_name` | 兼容旧用法，确保 inventoryitem 存在并设置图集，单独调用不会添加物理 |
+| `set_inventory_item(atlas, image)` | `inventory_item = true`、`inventory_item_atlas_name`、`inventory_item_image` | 启用物品物理，自动添加 inspectable 和 inventoryitem。atlas 和 image 都可省略。image 不带 .tex。设置图标时必须启用物品或装备 |
 | `set_equippable(slot, on_equip, on_unequip)` | `equippable = { slot = ..., on_equip = ..., on_unequip = ... }` | 自动启用物品和 equippable。三个参数均可选，槽位默认沿用游戏设置。两个回调直接传给引擎，签名为 `(inst, owner, ...)` |
-| `set_component(list)` | `component` | 追加组件名数组，也接受单个字符串。数组元素可写成 `{ name = "...", init = fn }` |
+| `set_components(list)` | `components` | 替换整个组件数组，元素可写成组件名或 `{ name = "...", init = fn }` |
 | `add_component(name, init)` | 同上 | 追加一个组件及可选初始化函数 `init(component, inst, config, args)` |
 | `set_common_postinit(fn)` | `common_postinit` | 两端执行，适合放标签、外观、网络变量 |
-| `set_master_postinit(fn)`、`set_fn(fn)` | `master_postinit` | 组件就绪后在主模拟端执行。旧的 `set_fn` 现在也遵循这条边界 |
+| `set_master_postinit(fn)` | `master_postinit` | 组件就绪后在主模拟端执行 |
 
 ## 组件组合与原生工厂
 
@@ -83,7 +82,7 @@ end)
 
 堆叠大小须使用游戏可同步的档位。组件名和资源是否真实存在仍需进游戏验证。
 
-已有完整构造函数时，可使用 `app:prefabs():new():set_prefab_name("garden_fx"):set_factory(make_fx)` 或 `app:prefabs():new({ prefab_name = "garden_fx", fn = make_fx })`。这里的表字段 `fn` 保留旧版原生工厂语义，直接交给 Prefab，须自行创建并返回实体，处理网络和客户端分支。此模式仅使用名称、描述、资源和依赖等注册信息。不要再配置自动实体构建步骤或调用 `set_fn`。
+已有完整构造函数时，可使用 `app:prefabs():new():set_prefab_name("garden_fx"):set_factory(make_fx)` 或 `app:prefabs():new({ prefab_name = "garden_fx", factory = make_fx })`。框架把 `factory` 直接交给 Prefab。工厂须自行创建并返回实体，处理网络和客户端分支。此模式仅使用名称、描述、资源和依赖等注册信息。工厂和自动构造字段互斥。
 
 ## 联机检查
 

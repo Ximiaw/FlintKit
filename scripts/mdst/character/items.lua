@@ -8,29 +8,9 @@ local function item_list(items, label)
     return list
 end
 
--- 兼容旧版的 { prefab = { atlas = ..., image = ... } }。
-local function defaults(items)
-    if items == nil then return nil end
-    check.type(items, "table", "start_items")
-    if type(next(items)) ~= "string" then
-        return item_list(items, "start_items")
-    end
-    local names = {}
-    for name, icon in pairs(items) do
-        check.id(name, "start_items key")
-        local label = "start_items." .. name
-        check.type(icon, "table", label)
-        check.string(icon.atlas, label .. ".atlas")
-        check.string(icon.image, label .. ".image")
-        names[#names + 1] = name
-    end
-    table.sort(names)
-    return names, items
-end
-
 local function prepare(ctx, c, tuning)
-    local default, icons = defaults(c.start_items)
-    local modes = { DEFAULT = default }
+    local modes = {}
+    if c.start_items ~= nil then modes.DEFAULT = item_list(c.start_items, "start_items") end
     if c.start_items_by_mode ~= nil then
         for mode, items in pairs(check.type(c.start_items_by_mode, "table", "start_items_by_mode")) do
             local key = check.string(mode, "game mode"):upper()
@@ -62,12 +42,6 @@ local function prepare(ctx, c, tuning)
         for _, key in ipairs(keys) do
             target[key] = target[key] or {}
             target[key][character] = modes[key]
-        end
-        if icons then
-            tuning.STARTING_ITEM_IMAGE_OVERRIDE = tuning.STARTING_ITEM_IMAGE_OVERRIDE or {}
-            for name, icon in pairs(icons) do
-                tuning.STARTING_ITEM_IMAGE_OVERRIDE[name] = icon
-            end
         end
     end
 

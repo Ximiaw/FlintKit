@@ -228,16 +228,17 @@ test("expedition: two players have isolated guardians, AI ward, cooldown, resume
         } },
         TheSim = { FindEntities = function() return {} end },
         Prefab = function(id, fn) return { id = id, fn = fn } end,
-        RegisterPrefabs = function(prefab) prefabs[prefab.id] = prefab.fn end,
         SpawnPrefab = function(id) return prefabs[id]() end,
     }
-    local app, kit = mdst.new({ GLOBAL = g }), {}
+    local app, kit = mdst.new({ GLOBAL = g }):prefab_file("test_guardians"), {}
     for _, name in ipairs({ "ai", "dungeon", "combat" }) do
         kit[name] = require("mdst." .. name).adapter()
         app:use(name, kit[name], 27)
     end
     local demo = require("examples.expedition.scripts.fk_expedition.ruins")(app, kit, g)
     app:finish()
+    local prefab = mdst.export("test_guardians")
+    prefabs[prefab.id] = prefab.fn
     local a, b = entity(true), entity(true)
     assert(demo.enter(a) and demo.enter(b))
     local first = a.fk_ruins.runtime.guard

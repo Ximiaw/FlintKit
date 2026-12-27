@@ -123,7 +123,7 @@ local function hail_prefab(app, G, chain)
             :set_build("ice"):set_animation("f1"):set_tags(tags):set_master_postinit(server_init):finish()
     else
         app:add("prefabs", {
-            prefab_name = "fk_hail", name = "冰雹", prefabs = prefabs, banks = "ice", build = "ice",
+            prefab_name = "fk_hail", name = "冰雹", prefabs = prefabs, bank = "ice", build = "ice",
             animation = "f1", tags = tags, master_postinit = server_init,
         })
     end
@@ -161,7 +161,7 @@ local function puddle_prefab(app, G, chain)
             :set_common_postinit(common_init):set_master_postinit(server_init):finish()
     else
         app:add("prefabs", {
-            prefab_name = "fk_puddle", name = "积水", prefabs = prefabs, banks = "ice_puddle",
+            prefab_name = "fk_puddle", name = "积水", prefabs = prefabs, bank = "ice_puddle",
             build = "ice_puddle", animation = "full", tags = tags, common_postinit = common_init,
             master_postinit = server_init,
         })

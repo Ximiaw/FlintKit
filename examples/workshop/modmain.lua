@@ -31,10 +31,10 @@ if GetModConfigData("api_style") == "chain" then
 else
     app:add("prefabs", {
         prefab_name = "mdst_waystone", name = "路标石", describe = "下次走到这里就认得路了。",
-        prefabs = { "flint" }, banks = "flint", build = "flint", animation = "idle",
+        prefabs = { "flint" }, bank = "flint", build = "flint", animation = "idle",
         inventory_item = true, inventory_item_image = "flint",
         common_postinit = tint,
-        component = { { name = "stackable", init = stackable } },
+        components = { { name = "stackable", init = stackable } },
     })
     app:add("recipes", {
         name = "mdst_waystone",

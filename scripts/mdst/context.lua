@@ -45,7 +45,7 @@ function Context:claim(kind, id)
 end
 
 function Context:registrar()
-    return self.collect or self:api("RegisterPrefabs")
+    return assert(self.collect, "app:prefab_file(id) is required to publish prefabs")
 end
 
 -- Reserve paths during preflight, including names emitted by other adapters.

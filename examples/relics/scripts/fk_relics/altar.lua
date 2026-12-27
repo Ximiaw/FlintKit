@@ -90,7 +90,7 @@ return function(app, G, definitions, chain)
         app:prefabs():new()
             :set_prefab_name("fk_altar"):set_name("回响祭坛"):set_describe(legend)
             :set_prefabs(prefabs):set_bank(bank):set_build(bank):set_animation("idle_activate"):set_tags(tags)
-            :set_common_postinit(common_init):set_component(components):set_master_postinit(server_init):finish()
+            :set_common_postinit(common_init):set_components(components):set_master_postinit(server_init):finish()
         app:placers():new()
             :set_name("fk_altar_placer"):set_bank(bank):set_build(bank)
             :set_animation("idle_activate"):finish()
@@ -100,9 +100,9 @@ return function(app, G, definitions, chain)
     else
         app:add("hooks", { kind = "prefab", target = "forest", side = "master", fn = hook_callback })
         app:add("prefabs", {
-            prefab_name = "fk_altar", name = "回响祭坛", describe = legend, prefabs = prefabs, banks = bank,
+            prefab_name = "fk_altar", name = "回响祭坛", describe = legend, prefabs = prefabs, bank = bank,
             build = bank, animation = "idle_activate", tags = tags, common_postinit = common_init,
-            component = components, master_postinit = server_init,
+            components = components, master_postinit = server_init,
         })
         app:add("placers", {
             name = "fk_altar_placer", bank = bank, build = bank, animation = "idle_activate",

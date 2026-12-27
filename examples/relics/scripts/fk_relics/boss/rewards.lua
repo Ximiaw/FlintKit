@@ -24,15 +24,15 @@ function Rewards.register(app, G, chain)
             :set_prefab_name("fk_archive_heart"):set_name("棱镜之心"):set_describe(describe)
             :set_prefabs(prefabs):set_inventory_item(nil, "yellowamulet"):set_bank("amulets"):set_build("amulets")
             :set_animation("yellowamulet"):set_common_postinit(common_init)
-            :set_equippable(equippable.slot, equippable.on_equip, equippable.on_unequip):set_component(components)
+            :set_equippable(equippable.slot, equippable.on_equip, equippable.on_unequip):set_components(components)
             :finish()
     else
         app:add("prefabs", {
             prefab_name = "fk_archive_heart", name = "棱镜之心", describe = describe, prefabs = prefabs,
             inventory_item = true, inventory_item_image = "yellowamulet",
-            banks = "amulets", build = "amulets",
+            bank = "amulets", build = "amulets",
             animation = "yellowamulet", common_postinit = common_init, equippable = equippable,
-            component = components,
+            components = components,
         })
     end
 end

@@ -79,8 +79,7 @@ test("resources, text, ingredients and native prefabs support fluent registratio
         env.food = true
     end
     function env.Prefab(name, fn) return { name = name, fn = fn } end
-    function env.RegisterPrefabs(p) env.item = p end
-    local app = mdst.new(env, { locale = "zh" })
+    local app = mdst.new(env, { locale = "zh" }):prefab_file("test_seed")
     local asset, factory = {}, function() return 42 end
     app:resources():new():add_asset(asset):add_map("map.xml"):add_icon({ atlas = "bag.xml", image = "seed.tex" })
     app:strings():new():set_path({ "SEED" }):set_text("Seed"):add_translation("zh", "种子")
@@ -88,7 +87,7 @@ test("resources, text, ingredients and native prefabs support fluent registratio
     app:prefabs():new():set_prefab_name("seed"):set_factory(factory)
     app:finish()
     assert(env.Assets[1] == asset and env.map == "map.xml" and env.icon == "seed.tex")
-    assert(env.food and env.STRINGS.SEED == "种子" and env.item.fn == factory)
+    assert(env.food and env.STRINGS.SEED == "种子" and mdst.export("test_seed").fn == factory)
 end)
 
 test("prefab and recipe collection helpers leave shared templates intact", function()
@@ -109,7 +108,7 @@ test("optional field audit collects typos before prepare, without registering or
     local env = { STRINGS = {} }
     local app = mdst.new(env)
     app:add("strings", { path = { "GREET" }, text = "hi", traslations = {}, extra = false })
-    app:add("prefabs", { prefab_name = "p", banks = "b", bank = "typo", animation = "idle", inventory_item = true })
+    app:add("prefabs", { prefab_name = "p", bank = "b", bnak = "typo", animation = "idle", inventory_item = true })
     app:add("filters", { name = "x", atlas = "a", image_size = 3, image = "y" })
     app:character():new():set_info("alpha"):set_status(1, 2, 3):set_skin_normal("build"):set_combat_bonus(2)
     app:use("custom", { prepare = error, config_fields = "id field" })
@@ -117,7 +116,7 @@ test("optional field audit collects typos before prepare, without registering or
     app:add("custom", { id = "a", field = true, typo = 1 }):add("free", { any = true })
     local issues = audit.scan(app)
     assert(#issues == 4 and issues[1]:find("extra") and issues[2]:find("traslations"))
-    assert(issues[3] == "prefabs[2]: unknown field bank" and issues[4]:find("typo"))
+    assert(issues[3] == "prefabs[2]: unknown field bnak" and issues[4]:find("typo"))
     test.raises("strings[1]", function() audit.check(app) end)
     assert(app.state == "open" and not next(env.STRINGS))
     local ok = mdst.new(env):add("strings", { path = { "GREET" }, text = "hi", extra = false })

@@ -26,7 +26,7 @@ python3 tools/flint.py pack projects/pine_camp
 
 ## 接入已有模组
 
-将 [mdst.lua](scripts/mdst.lua) 和整个 [mdst/](scripts/mdst/) 复制到模组的 `scripts/` 下，保留现有的 `modinfo.lua` 和 `modmain.lua`。游戏运行时无需额外的 Lua 库。使用旧版 `core.application` 的项目还需保留 [scripts/core/](scripts/core/)，详见[迁移指南](docs/migration.md)。
+将 [mdst.lua](scripts/mdst.lua) 和整个 [mdst/](scripts/mdst/) 复制到模组的 `scripts/` 下，保留现有的 `modinfo.lua` 和 `modmain.lua`。游戏运行时无需额外的 Lua 库。声明预制件、角色或放置预览时，还需[配置预制件文件](docs/architecture.md#预制件注册)。
 
 下面在 `modmain.lua` 中增加一条精炼配方，用两份草和一根树枝制作绳索。**两种写法选一种**，避免重复注册 `garden_rope`。
 

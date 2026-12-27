@@ -65,12 +65,10 @@ return require("mdst").export("garden_people")
 
 ## 初始物品
 
-`set_start_items(list)` 设置 `start_items`。推荐使用有序 ID 数组，重复 ID 表示多份。旧版图标映射仍受支持，每个 ID 发一份，按 ID 排序，并写入全局 `TUNING.STARTING_ITEM_IMAGE_OVERRIDE`。
+`set_start_items(list)` 设置 `start_items`。只接受有序的物品 ID 数组，重复 ID 表示多份。
 
 ```lua
-builder:set_start_items({
-    garden_pin = { atlas = "images/inventoryimages/garden_pin.xml", image = "garden_pin.tex" },
-})
+builder:set_start_items({ "garden_pin", "twigs", "twigs" })
 builder:set_start_items_by_mode({ endless = { "twigs", "flint" }, wilderness = {} })
 ```
 
@@ -110,7 +108,7 @@ end):set_aoe_enable(true)
 | `set_skin_normal(build)` | `skins.normal_skin` | 默认角色 ID |
 | `set_skin_ghost(build)` | `skins.ghost_skin` | 默认 `ghost_<id>_build` |
 | `set_skin(table, append)` | `skins` | 替换 build 映射，传入 `true` 时按键合并；缺失的普通和幽灵 build 仍会补默认值 |
-| `set_skip_item_gen(on)`、`set_skip_giftable_gen(on)` | `skip_item_gen`、`skip_giftable_gen` | 兼容旧配置，默认均为 true，显式 false 会原样传递。这些参数的效果取决于游戏版本 |
+| `set_skip_item_gen(on)`、`set_skip_giftable_gen(on)` | `skip_item_gen`、`skip_giftable_gen` | 默认均为 true，显式 false 会原样传递。这些参数的效果取决于游戏版本 |
 
 ## 进游戏验证
 

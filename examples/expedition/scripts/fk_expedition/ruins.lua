@@ -16,13 +16,13 @@ local function create_guard(app, chain)
         app:prefabs():new()
             :set_prefab_name("fk_ruin_guard"):set_name("星火守卫")
             :set_describe("金光亮起时防御会变强。"):set_bank("knight"):set_build("knight_build")
-            :set_animation("idle_loop", true):set_prefabs(prefabs):set_tags(tags):set_component(components)
+            :set_animation("idle_loop", true):set_prefabs(prefabs):set_tags(tags):set_components(components)
             :set_common_postinit(common_init):set_master_postinit(server_init):finish()
     else
         app:add("prefabs", {
             prefab_name = "fk_ruin_guard", name = "星火守卫", describe = "金光亮起时防御会变强。",
-            banks = "knight", build = "knight_build", animation = "idle_loop", loop = true, prefabs = prefabs,
-            tags = tags, component = components, common_postinit = common_init, master_postinit = server_init,
+            bank = "knight", build = "knight_build", animation = "idle_loop", loop = true, prefabs = prefabs,
+            tags = tags, components = components, common_postinit = common_init, master_postinit = server_init,
         })
     end
 

@@ -132,7 +132,7 @@ function fields.register(app, G, chain)
                 :set_master_postinit(server_init):finish()
         else
             app:add("prefabs", {
-                prefab_name = id, assets = assets, banks = build, build = build, animation = anim, loop = true,
+                prefab_name = id, assets = assets, bank = build, build = build, animation = anim, loop = true,
                 tags = tags, common_postinit = common_init, master_postinit = server_init,
             })
         end
