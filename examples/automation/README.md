@@ -42,4 +42,4 @@
 - `make automation` 生成调试目录。发布请用 `make release` 的独立包，其中框架命名空间为 `fk_automation_kit`。入口使用预制件、预览、资源、制作分类、配方、网络、存档、事件、特效与动作。换档走原生动作和两端状态图，服务端重验玩家、距离和冷却。仓库为公共设施，没有个人锁。
 - 工序见 `scripts/fk_automation/catalog.lua`，结算见 `production.lua`，双写法注册见 `machines.lua`。引擎接口参照 DST 768999 的 `components/pickable.lua`、`components/container.lua`、`components/container_replica.lua`、`containers.lua` 和 `components/lootdropper.lua`。
 - 机身、转轮与图标均为原创矢量绘制。仓库内的 `tools/steam_art.py` 用 Python 3 和 pycairo 生成原生动画包、KTEX 图集及 `dist/fk_steam.png` 预览。运行模组和常规打包均无需安装绘图库。
-- `lua5.1 tests/run.lua automation interaction dual` 检查双端分支、所有加工配方、抢料、换档、停机、读档与保护。实测环境为 Linux DST 768999、独立离线地表专服和一个 Steam 客户端。已验证七种设备显示、开仓、采集加工、换档、重启恢复、齿轮出货、自由制作放置压料机和服务端拆除。双玩家竞争与洞穴风轮限制由模拟测试覆盖，尚未实测双客户端、洞穴或其他模组混用。
+- `lua5.1 tests/run.lua automation interaction dual` 检查双端分支、所有加工配方、抢料、换档、停机、读档与保护。实测环境为 Linux DST 768999、独立离线地表专服和一个 Steam 客户端。已验证七种设备显示、开仓、采集加工、换档、重启恢复、齿轮出货、自由制作放置压料机和服务端拆除。后续实测了双客户端晚加入、共享仓库、重载续产、地表与洞穴往返和洞穴风轮停机。两名玩家同一帧切换档位的竞争仍由模拟测试覆盖，未实测其他模组混用。

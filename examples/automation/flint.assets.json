@@ -1,0 +1,74 @@
+{
+  "atlases": {
+    "modicon.xml": [
+      "modicon.tex"
+    ],
+    "images/fk_steam.xml": [
+      "fk_steam_boiler.tex",
+      "fk_steam_drill.tex",
+      "fk_steam_kiln.tex",
+      "fk_steam_lathe.tex",
+      "fk_steam_mill.tex",
+      "fk_steam_reaper.tex",
+      "fk_steam_wind.tex"
+    ]
+  },
+  "animations": {
+    "anim/fk_steam_boiler.zip": {
+      "bank": "fk_steam_boiler",
+      "build": "fk_steam_boiler",
+      "clips": [
+        "idle",
+        "work"
+      ]
+    },
+    "anim/fk_steam_drill.zip": {
+      "bank": "fk_steam_drill",
+      "build": "fk_steam_drill",
+      "clips": [
+        "idle",
+        "work"
+      ]
+    },
+    "anim/fk_steam_kiln.zip": {
+      "bank": "fk_steam_kiln",
+      "build": "fk_steam_kiln",
+      "clips": [
+        "idle",
+        "work"
+      ]
+    },
+    "anim/fk_steam_lathe.zip": {
+      "bank": "fk_steam_lathe",
+      "build": "fk_steam_lathe",
+      "clips": [
+        "idle",
+        "work"
+      ]
+    },
+    "anim/fk_steam_mill.zip": {
+      "bank": "fk_steam_mill",
+      "build": "fk_steam_mill",
+      "clips": [
+        "idle",
+        "work"
+      ]
+    },
+    "anim/fk_steam_reaper.zip": {
+      "bank": "fk_steam_reaper",
+      "build": "fk_steam_reaper",
+      "clips": [
+        "idle",
+        "work"
+      ]
+    },
+    "anim/fk_steam_wind.zip": {
+      "bank": "fk_steam_wind",
+      "build": "fk_steam_wind",
+      "clips": [
+        "idle",
+        "work"
+      ]
+    }
+  }
+}

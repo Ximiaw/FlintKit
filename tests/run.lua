@@ -8,7 +8,7 @@ if root == "." then
 end
 local test = require("tests.test")
 local suites = #arg > 0 and arg or {
-    "application", "builders", "dual", "modules", "prefabs", "character", "recipes", "example", "docs",
+    "application", "builders", "dual", "modules", "prefabs", "character", "recipes", "example", "docs", "catalog",
     "chain", "regimes", "social", "beacon", "automation", "interaction", "runtime",
     "persistence", "network", "combat", "buff", "skill", "boss", "training",
     "equipment", "profession", "quest", "economy", "ai", "dungeon", "ui", "worldgen", "expedition",

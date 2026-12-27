@@ -2,6 +2,10 @@
 
 [回到首页](../README.md) · [应用生命周期](architecture.md) · [方法速查](api.md)
 
+## 资源校验和日志排查
+
+`check`、`pack` 和 `release` 现在会校验分发目录内的贴图、图集和动画包。原先被直接复制的损坏资源可能阻止生成新包。按错误路径检查大小写、图集引用和压缩包结构。可选的 [`flint.assets.json`](tools.md#检查模组资源) 能补充检查动态生成的文件名和必需动作，无需修改运行时代码或存档。排查已安装模组可用 [`flint.py logs`](tools.md#对照客户端与专服日志)。
+
 ## 咔哒蒸汽社与单次动作
 
 新增独立示例 [咔哒蒸汽社](../examples/automation/README.md)，原有示例无需迁移。动作可用 `invalid_hold_action = true` 或 `:set_invalid_hold_action(true)` 禁止按住重复操作，省略时保留引擎默认行为。对应接口见 DST 的 `actions.lua` 和 `components/playercontroller.lua`。

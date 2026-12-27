@@ -1,6 +1,7 @@
 """在项目构建目录中验证脚手架、隔离包与拒绝路径。"""
 from io import BytesIO
 from pathlib import Path
+from shutil import copyfile, copytree
 import xml.etree.ElementTree as ET
 import os
 import re
@@ -24,6 +25,35 @@ def cli(*args, error=None):
         assert not call.returncode, call.stderr
     else:
         assert call.returncode and error in call.stderr, call.stderr
+
+
+def lookup():
+    def run(*args):
+        return subprocess.run([LUA, "tools/api.lua", *args], capture_output=True, text=True)
+
+    listing = run()
+    listing.check_returncode()
+    rows = [line.split("\t") for line in listing.stdout.splitlines()[1:]]
+    assert len(rows) == len({row[0] for row in rows}) == 34
+    for name, group, guide in rows:
+        detail = run(name)
+        detail.check_returncode()
+        assert guide in detail.stdout and f"scripts/mdst/{name}.lua" in detail.stdout
+        if group != "builtin":
+            assert group in detail.stdout
+    action = run("action").stdout.split()
+    assert "invalid_hold_action" in action and "set_invalid_hold_action" in action
+    result = run("--find", "invalid_HOLD_action")
+    result.check_returncode()
+    assert result.stdout.split() == ["action", "invalid_hold_action", "set_invalid_hold_action",
+                                    "docs/interaction.md", "tests/interaction.lua"]
+    assert run("--find", ".*").returncode != 0
+    assert run("--find", "add_ingredient").stdout.startswith("recipes")
+    for args in [("--find",), ("--find", " "), ("--find", "a", "b"), ("unknown",),
+                 ("../scripts/mdst",), ("skill", "boss")]:
+        error = run(*args)
+        assert error.returncode and not error.stdout and "tools/api.lua" in error.stderr
+    print("API lookup: 34 modules and invalid inputs OK")
 
 
 def automation_art(package, slug):
@@ -81,6 +111,31 @@ def starter(work):
     subprocess.run([LUA, "tests/starter.lua", work], check=True)
 
 
+def check_assets(work):
+    # 实际经过 check 与 pack，确保失败不会替换上一个有效包。
+    src = work / "steam"
+    cli("new", src)
+    example = Path("examples/automation")
+    for name in ("images", "anim"):
+        copytree(example / name, src / name)
+    for name in ("modicon.tex", "modicon.xml", "flint.assets.json"):
+        copyfile(example / name, src / name)
+    cli("check", src)
+    cli("pack", src, "--out", work)
+    output = work / "steam.zip"
+    expected = output.read_bytes()
+    with ZipFile(output) as z:
+        assert "steam/flint.assets.json" not in z.namelist()
+    for path in ("anim/fk_steam_mill.zip", "images/fk_steam.tex", "modicon.xml"):
+        before = (src / path).read_bytes()
+        (src / path).unlink()
+        cli("check", src, error=path)
+        cli("pack", src, "--out", work, error=path)
+        assert output.read_bytes() == expected
+        (src / path).write_bytes(before)
+    print("asset errors preserve the previous ZIP: OK")
+
+
 def release(work):
     for slug, suites in SUITES.items():
         extract(Path("dist/release") / (slug + ".zip"), work, slug)
@@ -91,6 +146,8 @@ def release(work):
 
 
 if __name__ == "__main__":
+    lookup()
     with tempfile.TemporaryDirectory(dir="dist") as directory:
         starter(Path(directory))
+        check_assets(Path(directory))
         release(Path(directory))

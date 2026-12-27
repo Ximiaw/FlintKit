@@ -6,7 +6,7 @@
 
 FlintKit 是面向《饥荒联机版》（DST）模组作者的 Lua 框架。你可以用**配置表或链式调用**定义物品、角色、技能和世界规则，按需组合 34 个模块。框架先检查配置和重名，再按顺序注册，并把主客端共有的初始化与服务端逻辑分开。
 
-[新建模组](#新建模组) · [接入已有模组](#接入已有模组) · [试玩示例](#试玩示例) · [模块指南](#模块指南) · [API 速查](docs/api.md#方法速查) · [架构与扩展](docs/architecture.md)
+[新建模组](#新建模组) · [接入已有模组](#接入已有模组) · [试玩示例](#试玩示例) · [模块指南](#模块指南) · [API 速查](docs/api.md#方法速查) · [架构与扩展](docs/architecture.md) · [AI 辅助开发](#ai-辅助开发)
 
 ## 新建模组
 
@@ -109,6 +109,23 @@ app:finish()
 
 世界生成使用独立的 `modworldgenmain.lua`。需要扩展框架时，参照 [`app:use` 示例](docs/architecture.md#实现自定义模块)。遇到注册错误时，可用 [`mdst.inspect`](docs/architecture.md#定位声明问题) 查看声明顺序和失败位置。
 
+## AI 辅助开发
+
+在 Codex 中打开完整的 FlintKit 仓库，可使用两项项目级 Skill。它们只针对 FlintKit，开发和排错都可以在本地完成，无需额外的 MCP 服务。
+
+| Skill | 可以这样提问 |
+| --- | --- |
+| [`$flintkit-mod`](.agents/skills/flintkit-mod/SKILL.md) | `$flintkit-mod 给 pine_camp 增加一条精炼配方，保留两种 API 写法并打包。` |
+| [`$flintkit-debug`](.agents/skills/flintkit-debug/SKILL.md) | `$flintkit-debug 排查压料机换档后，晚加入的玩家仍看到旧档位的问题。` |
+
+其他助手可以直接读取表中的 `SKILL.md`。在仓库根目录运行 `lua5.1 tools/api.lua action` 查询安装方式、字段和对应测试。只知道方法名时，用 `lua5.1 tools/api.lua --find add_ingredient` 反查。[本地 API 查询](docs/tools.md#本地-api-查询) · [检查资源清单](docs/tools.md#检查模组资源) · [对照联机日志](docs/tools.md#对照客户端与专服日志)
+
+### 参考与推荐
+
+推荐 Zechariah0121 的 [dst-mod-engineering](https://github.com/Zechariah0121/dst-mod-engineering)。它的 Agent Skill 和 MCP 检索适合查找原版机制、研究联机问题和定位相关源码。我们参考了它按开发任务组织资料的思路。涉及 FlintKit 的注册入口、字段和测试，可直接使用上面的专用 Skill。
+
+该知识库现行版本采用[自定义非商业许可](https://github.com/Zechariah0121/dst-mod-engineering/blob/main/LICENSE)，向 AI 提供其材料也受许可约束。收费接单等商业使用需事先取得书面授权。FlintKit 的两项 Skill 根据本仓库代码和文档独立编写，未打包对方的材料。
+
 ## 本地验证
 
 离线测试只需 Lua 5.1。完整检查还需 Make、Python 3.9+、对应版本的 `luac` 和 Luacheck。
@@ -120,10 +137,10 @@ make check                           # 静态分析、测试、脚手架与七�
 make check LUA=lua5.4 LUAC=luac5.4    # Lua 5.4 兼容性
 ```
 
-最近一次[双客户端验收记录](docs/acceptance.md)列出了各模块的实测路径、已知问题和未覆盖范围。
+[框架双客户端验收](docs/acceptance.md)列出 34 个模块的代表路径与未覆盖范围。[咔哒蒸汽社专项验收](docs/automation-acceptance.md)记录了双人仓库同步、加工存档和地表与洞穴之间的实际往返。
 
 [CI](.github/workflows/ci.yml) 会执行上面的两段配方，并在模拟环境中加载成品包。发布前请在游戏中核对资源、存档和联机同步，参照[发布前检查清单](docs/migration.md#发布前检查)。
 
 ## 许可
 
-框架与示例代码采用 [MIT 许可](LICENSE)。分发时请保留版权和许可声明。游戏及第三方资源的权利归各自权利人所有。
+框架、示例代码和本仓库自编的 Skill 采用 [MIT 许可](LICENSE)。分发时请保留版权和许可声明。游戏及第三方资源的权利归各自权利人所有。
