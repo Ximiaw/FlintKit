@@ -72,12 +72,19 @@ end
 
 function View.decorate(G, actor, gem)
     local jewel = G.SpawnPrefab("fk_archive_jewel")
+    actor.fk_jewel = jewel
     actor:AddChild(jewel)
     jewel.Transform:SetPosition(0, 2, 0)
     jewel.Transform:SetScale(2, 2, 2)
     jewel.AnimState:PlayAnimation(gem .. "gem_idle", true)
     local c = palette[gem]
     actor.AnimState:SetAddColour(c[1] * .28, c[2] * .28, c[3] * .28, 0)
+end
+
+function View.hint(actor, highlight)
+    local scale = highlight and 3.2 or 2
+    actor.fk_jewel.Transform:SetScale(scale, scale, scale)
+    actor.fk_jewel.AnimState:SetLightOverride(highlight and 1 or .4)
 end
 
 function View.move(actor, point, head)

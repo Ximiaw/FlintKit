@@ -40,6 +40,7 @@ test("all reference Lua snippets compile", function()
     for _, topic in ipairs({
         "character", "prefabs", "recipes", "modules", "migration", "relic-boss",
         "persistence", "network", "combat", "buff", "skill", "boss",
+        "equipment", "profession", "quest", "economy", "ai", "dungeon", "ui", "worldgen", "expedition",
     }) do
         snippets("docs/" .. topic .. ".md")
     end

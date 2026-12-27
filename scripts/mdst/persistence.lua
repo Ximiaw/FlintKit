@@ -69,6 +69,14 @@ end
 function Slot:load(record, newents)
     local c = self.config
     local ok, data = pcall(decode, c, record)
+    if ok and c.load and c.protect_load then
+        local previous = self.data
+        self.blocked, self.original, self.data = nil, nil, data
+        local applied, err = pcall(c.load, self.inst, data, newents)
+        if not applied then
+            self.data, ok, data = previous, false, tostring(err)
+        end
+    end
     if not ok then
         -- Older mod versions must never replace an unknown newer record with defaults.
         self.blocked, self.original = data, record
@@ -77,7 +85,7 @@ function Slot:load(record, newents)
         return false, data
     end
     self.blocked, self.original, self.data = nil, nil, data
-    if c.load then c.load(self.inst, data, newents) end
+    if c.load and not c.protect_load then c.load(self.inst, data, newents) end
     return true
 end
 
@@ -116,6 +124,7 @@ local function prepare(ctx, c)
     for _, key in ipairs({ "save", "load", "validate", "on_error" }) do
         if c[key] ~= nil then check.type(c[key], "function", key) end
     end
+    if c.protect_load ~= nil then check.type(c.protect_load, "boolean", "protect_load") end
     local migrations = {}
     if c.migrations ~= nil then
         for v, fn in pairs(check.type(c.migrations, "table", "migrations")) do

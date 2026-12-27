@@ -26,6 +26,8 @@ test("chain: 4-match at gap leads to another 3-match and leaves distinct neighbo
     local next_part = chain.parts[9]
     next_part.hp = 17
     local result = chain:kill(5)
+    assert(#result.matches == 2 and result.matches[1].gem == "red" and result.matches[1].count == 4)
+    assert(result.matches[2].gem == "yellow" and result.matches[2].count == 3)
     assert(result.removed == 8 and #chain.parts == 22 and not result.won)
     assert(chain.parts[1] == next_part and chain.parts[1].hp == 17)
 end)
@@ -66,4 +68,15 @@ test("chain: thresholds, saves, attack faces and a complete run", function()
     assert(table.concat(transitions, ",") == "1,2,3" and #saved.parts == 200 and #c:attacks() == 0)
     saved.parts[1].hp = 0
     test.raises("dead part", function() Chain.load(saved) end)
+end)
+
+test("chain: preview uses exactly one refill and consumes no RNG, HP or move", function()
+    local c = pattern(22)
+    c.random = function() error("preview consumed RNG") end
+    c.parts[18].gem, c.parts[19].gem, c.parts[21].gem = "yellow", "yellow", "yellow"
+    c.parts[20].hp = 4
+    assert(table.concat(c:moves(), ",") == "20")
+    assert(c.parts[20].hp == 4 and #c.parts == 22)
+    c.parts[21].gem, c.parts[22].gem = "green", "yellow"
+    assert(#c:moves() == 0 and #pattern(3):moves() == 0)
 end)

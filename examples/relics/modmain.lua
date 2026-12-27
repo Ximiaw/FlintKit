@@ -1,6 +1,6 @@
 local app = require("mdst").new(env):prefab_file("fk_relics")
 if GetModConfigData("boss") ~= false then
-    require("fk_relics.boss")(app, GLOBAL)
+    require("fk_relics.boss")(app, GLOBAL, GetModConfigData("hints"))
 end
 if GetModConfigData("rituals") ~= false then
     local rules = require("mdst.regimes").adapter()

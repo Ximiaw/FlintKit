@@ -55,3 +55,5 @@ app:finish()
 - 可选 `load(inst, data, newents)` 在迁移和校验成功后调用。此时可将对应数据交给各控制器的 `load`。新的玩家没有记录时不调用。需要引用重建时使用游戏原生 `OnLoadPostPass`。
 - 遇到更新版本、迁移缺失、迁移抛错或数据验证失败时，触发 `on_error(inst, message)` 或输出日志。后续保存沿用原记录，直到一次成功加载。业务回调自身抛错会传播，已经施加的游戏效果不会自动撤销。
 - 接口依据为本机 DST 的 `entityscript.lua` 中 `GetPersistData`、`SetPersistData` 及 `prefabs/player_common.lua`。原有 `OnSave` 和 `OnLoad` 先运行，参数及返回的引用原样保留，再按挂载顺序处理各槽。存档键为 `mdst_save_<id>`，请使用模组前缀。后续覆盖回调时须保留已有调用链。
+
+默认情况下，业务 `load` 回调的异常向上传播。若需要在某个控制器拒绝存档时保留原记录，可为槽声明 `protect_load = true`。此时回调抛错与解码失败走相同的保护流程。返回 false 本身不会抛错，可用 `assert(controller:load(data))` 明确拒绝。保护只覆盖槽的数据，外部副作用需自行处理。星火远征在该槽受保护期间禁止所有操作。

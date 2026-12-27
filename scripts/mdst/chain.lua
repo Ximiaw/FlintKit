@@ -71,22 +71,36 @@ local function match(parts)
     end
 end
 
+-- Preview the same refill as kill, including the first hidden gem. No RNG or HP changes.
+function Chain:moves()
+    local window, moves = {}, {}
+    for i = 1, math.min(21, #self.parts) do window[i] = self.parts[i] end
+    for i = 1, math.min(20, #window) do
+        local part = table.remove(window, i)
+        if match(window) then moves[#moves + 1] = i end
+        table.insert(window, i, part)
+    end
+    return moves
+end
+
 function Chain:kill(index)
     local parts = self.parts
     local before = #parts
     check.number(index, "index", 1, math.min(20, before))
     assert(index % 1 == 0, "index must be an integer")
+    local matches = {}
     table.remove(parts, index)
     while true do
         local first, last = match(parts)
         if not first then break end
+        matches[#matches + 1] = { gem = parts[first].gem, count = last - first + 1 }
         for i = last, first, -1 do table.remove(parts, i) end
     end
     local previous = self.phase
     self.phase = phase(#parts)
     local changed = self.phase ~= previous and #parts > 0
     if changed then recolor(self) end
-    return { removed = before - #parts, phase_changed = changed, won = #parts == 0 }
+    return { removed = before - #parts, matches = matches, phase_changed = changed, won = #parts == 0 }
 end
 
 function Chain:layout()

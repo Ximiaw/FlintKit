@@ -1,0 +1,103 @@
+local function alive(p)
+    return p and p:IsValid() and p.fk_shop and p:HasTag("player") and not p:HasTag("playerghost")
+        and not p:HasTag("INLIMBO") and p.components.health and not p.components.health:IsDead()
+end
+
+local function set(net, key, value)
+    if net:get(key) ~= value then net:set(key, value) end
+end
+
+local function valid(data)
+    local origin = data.origin
+    return type(data.town) == "table" and type(data.growth) == "table" and type(data.ruins) == "table"
+        and (origin == nil or (type(origin) == "table" and type(origin.x) == "number" and type(origin.z) == "number"))
+end
+
+return function(app, G)
+    local kit = require("mdst.adventure")(app)
+    local base = require("mdst.foundations")(app, { "combat", "network", "persistence" })
+    kit.combat = base.combat
+    local town = require("fk_expedition.town")(app, kit, G)
+    local growth = require("fk_expedition.growth")(app, kit, G)
+    local ruins = require("fk_expedition.ruins")(app, kit, G)
+    local actions = {
+        accept = town.accept, claim = town.claim, buy = town.buy, sell = town.sell,
+        equip = growth.equip, upgrade = growth.upgrade, socket = growth.socket,
+        promote = growth.promote, train = growth.train,
+        enter = ruins.enter, strike = ruins.strike, leave = ruins.leave, travel = require("fk_expedition.travel")(G),
+    }
+
+    app:add("network", { id = "fk_explorer", fields = {
+        { name = "town", type = "string" }, { name = "growth", type = "string" },
+        { name = "ruins", type = "string" }, { name = "hint", type = "string" },
+        { name = "run", type = "string" }, { name = "quest", type = "string" },
+        { name = "away", type = "bool" }, { name = "equipped", type = "bool" },
+        { name = "power", type = "byte" }, { name = "request", type = "uint" },
+    } })
+    local function refresh(p, hint)
+        local net = p.fk_explorer
+        set(net, "town", town.status(p))
+        set(net, "growth", growth.status(p))
+        set(net, "ruins", ruins.status(p))
+        set(net, "run", p.fk_ruins.state)
+        set(net, "quest", p.fk_quest:state())
+        set(net, "away", p.fk_origin ~= nil)
+        set(net, "equipped", p.fk_gear:equipped("weapon") ~= nil)
+        set(net, "power", p.fk_power)
+        set(net, "request", p.fk_shop:next_request())
+        if hint then
+            p.fk_hint_until = G.GetTime() + 4
+            set(net, "hint", hint)
+        elseif not (p.fk_record and p.fk_record.blocked) and G.GetTime() >= (p.fk_hint_until or 0) then
+            set(net, "hint", "")
+        end
+    end
+
+    app:add("persistence", {
+        id = "fk_explorer", validate = valid, protect_load = true,
+        save = function(p)
+            return { town = town.save(p), growth = growth.save(p), ruins = ruins.save(p), origin = p.fk_origin }
+        end,
+        load = function(p, data)
+            town.load(p, data.town)
+            growth.load(p, data.growth)
+            assert(ruins.load(p, data.ruins))
+            p.fk_origin = data.origin
+            refresh(p, p.fk_origin and "星林往返可回到出发地" or "进度已恢复")
+        end,
+        on_error = function(p, err)
+            print("[fk_expedition] " .. tostring(err))
+            set(p.fk_explorer, "hint", "进度加载失败，已保留原始存档")
+        end,
+    })
+    app:add("hooks", {
+        kind = "player", fn = function(p)
+            p.fk_explorer = base.network:attach(p, "fk_explorer")
+            if not G.TheWorld.ismastersim then return end
+            town.init(p)
+            growth.init(p)
+            refresh(p, "接取委托后，挑战两室遗迹")
+            p.fk_record = base.persistence:attach(p, "fk_explorer")
+            p:DoPeriodicTask(.5, function() if p:IsValid() then refresh(p) end end)
+        end,
+    })
+    app:add("rpc", {
+        to = "server", name = "act",
+        guard = function(p, action, ...)
+            if type(action) ~= "string" or not actions[action] or not alive(p)
+                or p.fk_record.blocked or G.GetTime() < (p.fk_next_action or 0) then return false end
+            if action == "buy" or action == "sell" then
+                return select("#", ...) == 1 and (...) == p.fk_shop:next_request()
+            end
+            return select("#", ...) == 0
+        end,
+        fn = function(p, action, request)
+            p.fk_next_action = G.GetTime() + .2
+            local ok, hint = actions[action](p, request)
+            if ok and action == "train" then p:PushEvent("fk_trained") end
+            refresh(p, hint)
+            return ok
+        end,
+    })
+    require("fk_expedition.panel")(app)
+end

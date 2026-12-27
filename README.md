@@ -6,7 +6,7 @@
 
 **FlintKit 是一个给《饥荒联机版》（DST）模组作者用的 Lua 框架。** 用链式调用或配置表定义角色、物品和配方。框架会先检查配置和重名，再按模块优先级注册，并将实体的公共初始化与主模拟端逻辑分开。
 
-[接入已有模组](#接入已有模组) · [共鸣训练场](docs/training.md) · [彩石工坊](#运行彩石工坊) · [遗迹回响](#试玩遗迹回响) · [模块指南](#模块指南) · [架构与扩展](docs/architecture.md)
+[接入已有模组](#接入已有模组) · [星火远征](docs/expedition.md) · [共鸣训练场](docs/training.md) · [彩石工坊](#运行彩石工坊) · [档案馆试炼](#挑战棱镜长蜈) · [遗迹回响](#试玩遗迹回响) · [模块指南](#模块指南) · [架构与扩展](docs/architecture.md)
 
 ## 接入已有模组
 
@@ -46,6 +46,23 @@ app:finish()
 
 如果配方已经整理成表，可以直接用 `app:add("recipes", config)`。[配方指南](docs/recipes.md)展示了表写法、角色限制和拆解回收。
 
+## 星火远征 · 八个冒险模块
+
+运行 `make expedition`，将 `dist/fk_expedition/` 装到专服和客户端，在**新建的默认地表测试世界**启用「FlintKit | 星火远征」。点击左上角书本打开远征手册，在营地接取委托，在整备页用星砂强化套装，再到遗迹页前往星林，挑战两室守卫。使用自定义地皮的存档应保留模组。
+
+| 模块 | 可以直接在示例里试什么 |
+| --- | --- |
+| [装备 Equipment](docs/equipment.md) | 穿脱晨星套装、触发词条与套装加成、强化和镶嵌 |
+| [职业 Profession](docs/profession.md) | 修炼升级、按等级解锁技能和转职 |
+| [任务 Quest](docs/quest.md) | 接委托、监听通关事件、领取一次奖励、重新接取 |
+| [经济 Economy](docs/economy.md) | 买卖星砂、查看个人库存、定时补货 |
+| [界面 UI](docs/ui.md) | 展开与收起面板、观察战力条、发起操作 |
+| [地图 WorldGen](docs/worldgen.md) | 到新生成的星林查看独立地皮、房间和资源 |
+| [行为 AI](docs/ai.md) | 观察守卫选敌和防御状态，比较两种状态下的伤害 |
+| [副本 Dungeon](docs/dungeon.md) | 限时推进两个房间、退出、读档续战、结算 |
+
+[试玩步骤和验收数字](docs/expedition.md) · [模块安装与执行顺序](docs/architecture.md#冒险模块与地图生成) · [示例源码](examples/expedition/) · [专服自检](tests/dst/expedition.lua)
+
 ## 从共鸣训练场看六个基础模块
 
 运行 `make training`，把 `dist/fk_training/` 复制到游戏 `mods/` 下，在独立测试世界启用「FlintKit | 共鸣训练场」。点击左上角的训练按钮召唤晶柱，再点击释放技能。面板会同步显示护盾、阶段、蓄力与胜场。详见[安装、玩法和单客户端专服验收](docs/training.md)。
@@ -70,6 +87,14 @@ app:finish()
 3. 在新测试世界启用「FlintKit | 彩石工坊」，搜索「路标石」并试做一枚。联机时，主机和客户端都要安装同一版本。
 
 想知道物品如何进入游戏？对照看 [modmain.lua](examples/workshop/modmain.lua) 里的 `app:prefab_file(...)` 和[预制件文件](examples/workshop/scripts/prefabs/mdst_workshop_items.lua)里的 `export(...)`。前者收集定义，后者在游戏加载预制件时交给引擎。
+
+## 挑战棱镜长蜈
+
+运行 `make archive`，把 `dist/fk_archive_trial/` 放入服务器和客户端的 `mods/` 目录。在带洞穴的世界启用「棱镜长蜈 · 档案馆试炼」。独立版只包含档案馆挑战，不需要地表献祭或额外前置模组。**请先备份存档，启用后会替换原版档案馆蜈蚣和空壳。请勿与遗迹回响中的长蜈同时启用。**
+
+到解密台旁找一组「红、红、蓝、红」，击碎中间那颗蓝宝石就能消掉三颗红宝石。连消可以推迟预警、提高奖励，错过机会会激怒长蜈。全员离场 30 秒后从本阶段起点重来。击败全部 200 节可获得棱镜之心，最高档还能拿到彩虹宝石。
+
+[玩家手册](examples/archive/README.md) · [计分与战斗实现](docs/relic-boss.md) · [独立模组入口](examples/archive/modmain.lua)
 
 ## 试玩遗迹回响
 
@@ -100,6 +125,7 @@ app:finish()
 ```sh
 lua5.1 tests/run.lua                    # 全部离线测试
 lua5.1 tests/run.lua character prefabs  # 只测角色与预制件
+lua5.1 tests/run.lua expedition         # 运行远征联动测试
 make check                             # 语法、静态分析、测试和示例打包
 make check LUA=lua5.4 LUAC=luac5.4      # 额外兼容性检查
 ```

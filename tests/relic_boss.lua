@@ -25,8 +25,11 @@ local function entity()
     }
     return {
         Transform = transform, events = {}, tags = {},
-        AnimState = { SetBank = noop, PlayAnimation = noop, SetAddColour = noop, SetMultColour = noop },
-        components = { inspectable = {}, health = health },
+        AnimState = { SetLightOverride = noop,
+            SetBank = noop, PlayAnimation = noop, SetAddColour = noop, SetMultColour = noop },
+        components = { inspectable = {}, health = health, combat = {
+            externaldamagetakenmultipliers = { SetModifier = function(t, _, n) t.value = n end },
+        } },
         ListenForEvent = function(it, name, fn) it.events[name] = fn end,
         AddChild = noop, DoPeriodicTask = schedule,
         DoTaskInTime = function(it, time, fn)
@@ -43,8 +46,10 @@ end
 
 local function game()
     local hooks, counts, world = {}, {}, { ismastersim = true }
+    world.PushEvent = noop
+    world.Map = { IsPassableAtPoint = function() return true end }
     local G = {
-        TheWorld = world, AllPlayers = {},
+        TheWorld = world, AllPlayers = {}, EQUIPSLOTS = { BODY = "body" },
         AddPrefabPostInit = function(name, fn) hooks[name] = fn end,
         SpawnPrefab = function(name)
             counts[name] = (counts[name] or 0) + 1
@@ -151,7 +156,7 @@ test("match ending a fight rewards only once, including across save and reload",
     arena.chain.parts[4].gem = "blue"
     local defeats = 0
     G.TheWorld.PushEvent = function(_, name, data)
-        assert(name == "fk_archive_defeated" and data.anchor == anchor)
+        assert(name == "fk_archive_defeated" and data.anchor == anchor and data.score == 1)
         defeats = defeats + 1
     end
     arena:wake()
@@ -166,6 +171,7 @@ test("match ending a fight rewards only once, including across save and reload",
     copy:OnLoad(data)
     copy.fk_arena:wake()
     assert(copy.fk_arena.mode == "won" and defeats == 1 and counts.redgem == 1 and counts.purplegem == 1)
+    assert(counts.fk_archive_heart == 1)
 end)
 
 test("lanes cover the square, follow the final centered positions and detect fast crossings", function()
@@ -228,4 +234,98 @@ test("spore lane warns first, ticks three times and cleans up", function()
     assert(hits == 1)
     for _ = 1, 24 do cast.task.step() end
     assert(hits == 3 and not arena.cast and cast.markers[1].removed)
+end)
+
+test("a missed match accelerates volleys, a successful match delays them and clears rage", function()
+    local anchor, G = game()
+    local arena = anchor.fk_arena
+    local player = entity()
+    G.AllPlayers[1] = player
+    player.components.talker = { Say = function(t, msg) t.last = msg end }
+    arena.chain = sample(20)
+    for _, i in ipairs({ 1, 2, 4 }) do arena.chain.parts[i].gem = "green" end
+    arena:wake()
+    advance(arena)
+    assert(arena.actors[3].components.combat.externaldamagetakenmultipliers.value == 4)
+    assert(arena.actors[3].components.inspectable.descriptionfn():find("四倍"))
+    assert(arena.actors[1].components.combat.externaldamagetakenmultipliers.value == 1)
+    for _ = 1, 3 do arena.actors[#arena.actors].events.death() end
+    assert(player.components.talker.last:find("错过") and arena.trial.rage == 2)
+    for _ = 1, 4 do arena:tick() end
+    assert(arena.cooldown == 4)
+    arena.actors[3].events.death()
+    assert(arena.trial.score == 1 and arena.trial.rage == 0 and arena.cooldown == 6)
+    assert(player.components.talker.last:find("连消"))
+    assert(arena.actors[1].components.combat.externaldamagetakenmultipliers.value == 2)
+    arena.actors[1].events.death()
+    assert(arena.trial.rage == 0)
+end)
+
+test("one surviving player prevents rollback, leaving locks the boss and timeout resets only this stage", function()
+    local anchor, G, hooks, counts = game()
+    local arena = anchor.fk_arena
+    local player, ghost = entity(), entity()
+    ghost:AddTag("playerghost")
+    G.AllPlayers = { ghost, player }
+    arena.chain = sample(151)
+    arena:wake()
+    advance(arena)
+    arena.actors[1].events.death()
+    advance(arena)
+    local expected, score = #arena.chain.parts, arena.trial.bank
+    assert(counts.thulecite == 1)
+    arena.actors[1].events.death()
+    for _ = 1, 31 do arena:tick() end
+    assert(#arena.chain.parts < expected and arena.absent == 0)
+    player.Transform.x = 13
+    for _ = 1, 29 do arena:tick() end
+    assert(arena.actors[1].components.health.locked)
+    player.Transform.x = 11
+    arena:tick()
+    assert(not arena.actors[1].components.health.locked and arena.absent == 0)
+    local data, next_anchor = {}, entity()
+    anchor:OnSave(data)
+    hooks.archive_orchestrina_main(next_anchor)
+    next_anchor:OnLoad(data)
+    local restored = next_anchor.fk_arena
+    assert(restored.trial.score == arena.trial.score and restored.trial.rage == arena.trial.rage)
+    restored:wake()
+    advance(restored)
+    player.components.health.dead = true
+    for _ = 1, 30 do restored:tick() end
+    assert(restored.mode == "idle" and #restored.actors == 0 and restored.hole == nil)
+    assert(#restored.chain.parts == expected and restored.trial.score == score)
+    restored:wake()
+    advance(restored)
+    restored.actors[1].events.death()
+    assert(counts.thulecite == 1 and counts.nightmarefuel == 1)
+end)
+
+test("legacy saves bank existing progress and never reissue old milestones", function()
+    local anchor, _, _, counts = game()
+    anchor:OnLoad({ fk_archive = sample(92):save() })
+    local arena = anchor.fk_arena
+    arena:wake()
+    advance(arena)
+    arena.actors[1].events.death()
+    for _ = 1, 30 do arena:tick() end
+    assert(#arena.chain.parts == 92 and arena.trial.score == 0 and not counts.thulecite)
+end)
+
+test("rewards search for a walkable patch near a puzzle on the edge of the cave", function()
+    local anchor, G = game()
+    local arena = anchor.fk_arena
+    arena.chain = sample(1)
+    arena:wake()
+    advance(arena)
+    local drop = {}
+    local spawn = G.SpawnPrefab
+    G.SpawnPrefab = function(name)
+        local item = spawn(name)
+        drop[name] = item
+        return item
+    end
+    G.TheWorld.Map.IsPassableAtPoint = function(_, x) return x > 3 end
+    arena.actors[1].events.death()
+    assert(drop.fk_archive_heart.Transform.x > 3 and drop.bluegem.Transform.x > 3)
 end)
