@@ -1,0 +1,25 @@
+# mDST_FW 维护指南
+
+适用于本仓库。面向用户的说明和参考文档以简体中文为主。运行时目标是 DST 的 Lua 5.1，另用 Lua 5.4 检查兼容性。
+
+## 开始修改
+
+- 先读 [README](README.md)、[架构与扩展](docs/architecture.md) 和对应模块的参考文档。检查 `git status -sb`，保留工作区里已有的改动。
+- `scripts/mdst.lua` 管理应用和构建器，`scripts/mdst/context.lua` 负责游戏环境，`bundle.lua` 负责预制件交接。领域逻辑留在各模块内。旧入口在 `scripts/core/`。
+- `examples/workshop/` 是示例源文件。`dist/` 由 Make 生成，直接改动生成目录不会进入版本库。
+
+## 约定
+
+- Lua 文件使用 UTF-8、4 个空格、局部变量和明确返回值。运行时不引入外部 Lua 依赖，不使用 Lua 5.2 以上专属语法。
+- 配置写入构建器的 `self.config`，修改嵌套模板前先复制对应表。不要给调用者的配置挂元表，也不要用 `or true` 覆盖显式的 false。
+- 通过上下文取得 DST API。可选用 `ctx:get`，必需值用 `ctx:need`，可调用对象用 `ctx:api`。避免在模块顶层缓存环境、世界、角色或可变声明。
+- 预检处理字段、依赖和重名，返回注册闭包。模块间有顺序依赖时记录优先级。添加新领域模块时优先验证 `app:use` 扩展方式。
+- 两端共用的初始化先于 `SetPristine`。普通服务端组件和游戏状态修改放在主模拟端。RPC 处理函数验证调用者和参数。
+- 不复制游戏脚本或美术资源进仓库。参考引擎行为时记录接口出处和需要进游戏验证的部分。
+
+## 验证与交付
+
+- 新测试写在 `tests/`，使用 `tests.test`，新套件加入 `tests/run.lua`。回归修复同时覆盖正常和失败路径。联机改动需覆盖两端，注册改动要验证预检失败时的副作用。
+- 可用 `lua5.1 tests/run.lua application modules` 快速检查对应套件。提交前在根目录运行 `make check` 和 `make check LUA=lua5.4 LUAC=luac5.4`，并执行 `git diff --check`。工具缺失或未运行真实游戏时，在交付说明中标明验证边界。
+- 新接口同步更新中文文档和示例，行为变化写到 [迁移说明](docs/migration.md)。README 的入门示例及架构文档的扩展示例由测试直接执行。
+- 使用聚焦的 Git 提交。远程推送仅通过 Git 完成，保持历史可追溯。分发框架和示例时保留 MIT 许可。

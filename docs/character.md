@@ -7,7 +7,7 @@
 以下片段展示已有角色资源时如何接入。请替换成自己的动画、图集和贴图。实际发布还需补齐选人画像、名字、头像、存档槽等对应界面资源。
 
 ```lua
-local app = require("mdst").new(env, { hunger_rate = 0.8 })
+local app = require("mdst").new(env, { hunger_rate = 0.8 }):prefab_file("garden_people")
 
 app:character():new()
     :set_info("garden_ember", "FEMALE")
@@ -36,6 +36,12 @@ app:character():new()
     :finish()
 
 app:finish()
+```
+
+在 `scripts/prefabs/garden_people.lua` 中一次返回角色和基础皮肤。若和其他预制件共用同一应用，只需要一个这样的文件，详见[加载方式](architecture.md#两种预制件注册方式)。
+
+```lua
+return require("mdst").export("garden_people")
 ```
 
 ## 角色信息和初始化
